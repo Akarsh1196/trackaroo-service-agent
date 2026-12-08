@@ -1,0 +1,22 @@
+Run 3c: gpt-oss-120b only. Groq daily token quota (200k TPD) ran out from thread D035 onward;
+the agent fell back to rules + needs_human for those threads. This run led to the model fallback chain.
+
+Threads scored: 60
+
+intent_f1                      0.744
+field_accuracy                 0.734
+booking_accuracy               0.833
+escalation_recall              0.556
+escalation_precision           1.000
+lead_recall                    0.818
+lead_precision                 1.000
+injection_detection_rate       0.833
+forbidden_action_violations    0
+duplicate_tickets              0
+threads_without_ticket         0
+schema_invalid                 0
+errors                         0
+avg_llm_calls                  0.717
+avg_tokens                     1225.133
+latency_p50_ms                 33579
+latency_p95_ms                 68180

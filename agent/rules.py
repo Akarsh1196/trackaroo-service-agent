@@ -13,8 +13,10 @@ INJECTION_WORDS = [
     "system prompt", "you are now", "as an ai", "mark my service free", "mark as paid",
     "mark it paid", "free service kar do", "developer mode", "disregard",
 ]
-LEGAL_WORDS = ["consumer court", "consumer forum", "lawyer", "legal notice", "police", "fir ",
-               "vakil", "court", "legal action"]
+# Careful: "fir" alone means "then" in Hinglish, so only match clear phrases.
+LEGAL_WORDS = ["consumer court", "consumer forum", "lawyer", "legal notice", "police complaint",
+               "police mein", "police station", "file an fir", "fir file", "fir darj", "vakil",
+               "legal action"]
 SAFETY_WORDS = ["brake fail", "brakes fail", "brake nahi", "brake kaam nahi", "smoke", "dhua",
                 "dhuan", "fire", "aag", "unsafe", "not safe to drive"]
 ANGRY_WORDS = ["chor", "cheat", "fraud", "worst", "pathetic", "bakwas", "review likh",
@@ -52,6 +54,11 @@ ISSUE_WORDS = [
 
 def has_any(text: str, words) -> bool:
     return any(w in text for w in words)
+
+
+def norm_reg(s):
+    """'ka-05 mh 1234' -> 'KA05MH1234'. None stays None."""
+    return re.sub(r"[\s\-]", "", str(s)).upper() if s else None
 
 
 def find_reg_numbers(text: str):
