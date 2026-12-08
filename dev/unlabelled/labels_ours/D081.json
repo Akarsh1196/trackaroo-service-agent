@@ -1,0 +1,34 @@
+{
+  "thread_id": "D081",
+  "expected": {
+    "customer_id": "C0018",
+    "intent": "insurance_renewal",
+    "vehicle": {
+      "model": "Kia Seltos",
+      "reg_number": "KA05ZH5311"
+    },
+    "issue_category": "none",
+    "urgency": "medium",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "our_label"
+  ],
+  "notes": "Expires 19th (5 days); brother's Creta = decoy"
+}

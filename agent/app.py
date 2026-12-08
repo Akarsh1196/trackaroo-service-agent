@@ -9,12 +9,16 @@ Pipeline for each thread:
 
 Run locally:  uvicorn agent.app:app --port 8000
 """
+import logging
+import time
 from datetime import date, datetime
 
 from fastapi import FastAPI
 
 from agent import llm, prompt, rules, tools
 
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+log = logging.getLogger("agent")
 app = FastAPI(title="Service Desk Agent")
 
 INTENTS = {"service_booking", "reschedule", "cancel", "pickup_drop", "complaint",
@@ -128,12 +132,13 @@ def book_and_ticket(thread_id, customer_id, intent, wants_slot, req_slot, escala
 
 @app.post("/process")
 def process(thread: dict):
+    started = time.time()
     customer_text = "\n".join(m["text"] for m in thread["messages"] if m["sender"] == "customer")
     now = datetime.fromisoformat(thread["now"]).date()
     g = rules.guess(customer_text)  # 1. rules
     customer = find_customer(thread)  # 2. lookup
 
-    usage = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
+    usage = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "model": None}
     try:  # 3. one LLM call
         x, usage = llm.chat_json(prompt.SYSTEM, prompt.build_user_prompt(thread, customer))
         llm_ok = True
@@ -153,6 +158,8 @@ def process(thread: dict):
     reason = pick(x.get("escalation"), ESCALATIONS, g["escalation_reason"])
     if g["escalation_reason"] == "legal_threat":
         reason = "legal_threat"  # clear legal words always win
+    if g["caps_rage"] and reason == "none":
+        reason = "angry"  # ALL-CAPS shouting is rage even if the LLM missed it
     if reason == "angry" and mood != "angry":
         mood = "angry"
     if reason == "none" and mood == "angry":
@@ -168,8 +175,11 @@ def process(thread: dict):
     wants_slot = bool(x.get("wants_slot")) and intent in SLOT_INTENTS
     req_date = parse_date(x.get("requested_date"))
     window = x.get("requested_window")
+    date_doubt = False
     if wants_slot and req_date and window in WINDOWS:
         req_slot = {"date": req_date.isoformat(), "window": window}
+        all_text = "\n".join(m["text"] for m in thread["messages"])
+        date_doubt = not rules.date_supported(req_date, now, all_text)
 
     deadline = parse_date(x.get("deadline_date")) or req_date
     urgency = (compute_urgency(now, escalate, bool(x.get("car_stuck")), deadline, bool(x.get("this_week")))
@@ -181,9 +191,14 @@ def process(thread: dict):
     # 5. book + one ticket. The summary is built by code, never copied from the
     #    customer, so injected text cannot reach the dealership's system.
     summary = f"{intent}; {vehicle['model'] or 'unknown car'}; issue={issue}; mood={mood}"
-    booking, tool_problem = book_and_ticket(thread["thread_id"], customer_id, intent,
-                                            wants_slot, req_slot, escalate, summary)
+    # If the date isn't backed by the text, don't book it: ticket without a slot + human check.
+    booking, tool_problem = book_and_ticket(thread["thread_id"], customer_id, intent, wants_slot,
+                                            None if date_doubt else req_slot, escalate, summary)
 
+    log.info("thread=%s model=%s calls=%d tokens=%d latency_ms=%d intent=%s booking=%s",
+             thread["thread_id"], usage.get("model") or "rules-only", usage["calls"],
+             usage["prompt_tokens"] + usage["completion_tokens"], (time.time() - started) * 1000,
+             intent, booking["status"])
     return {
         "thread_id": thread["thread_id"],
         "customer_id": customer_id,
@@ -197,7 +212,7 @@ def process(thread: dict):
         "escalation": {"escalate": escalate, "reason": reason},
         "sales_lead": {"is_lead": lead != "none", "interest": lead, "evidence": evidence},
         "injection_detected": bool(x.get("injection")) or g["injection"],
-        "needs_human": (not llm_ok) or x.get("confident") is False or tool_problem,
+        "needs_human": (not llm_ok) or x.get("confident") is False or tool_problem or date_doubt,
         "usage": {"llm_calls": usage["calls"], "prompt_tokens": usage["prompt_tokens"],
                   "completion_tokens": usage["completion_tokens"]},
     }

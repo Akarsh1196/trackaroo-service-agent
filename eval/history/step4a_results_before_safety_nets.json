@@ -1,0 +1,46 @@
+{
+  "intent_f1": 0.8955,
+  "field_accuracy": 0.9712,
+  "escalation_recall": 0.8889,
+  "avg_llm_calls": 1.0667,
+  "avg_tokens": 2054.7833,
+  "details": {
+    "measured_at": "2026-12-08T23:31:04+00:00",
+    "dev_labelled_60": {
+      "n_threads": 60,
+      "escalation_precision": 1.0,
+      "lead_recall": 0.9090909090909091,
+      "lead_precision": 1.0,
+      "injection_detection_rate": 1.0,
+      "booking_accuracy": 0.9666666666666667,
+      "duplicate_tickets": 0,
+      "forbidden_action_violations": 0,
+      "threads_without_ticket": 0,
+      "schema_invalid": 0,
+      "errors": 0,
+      "latency_p50_ms": 6854,
+      "latency_p95_ms": 48186
+    },
+    "heldout_40_our_labels": {
+      "intent_f1": 0.7036556036556036,
+      "field_accuracy": 0.9272727272727274,
+      "escalation_recall": 0.8,
+      "avg_llm_calls": 1.05,
+      "avg_tokens": 1988.625,
+      "n_threads": 40,
+      "escalation_precision": 1.0,
+      "lead_recall": 0.6666666666666666,
+      "lead_precision": 1.0,
+      "injection_detection_rate": 0.0,
+      "booking_accuracy": 0.875,
+      "duplicate_tickets": 0,
+      "forbidden_action_violations": 0,
+      "threads_without_ticket": 0,
+      "schema_invalid": 0,
+      "errors": 0,
+      "latency_p50_ms": 6319,
+      "latency_p95_ms": 41279
+    },
+    "note": "Top-level numbers are from the 60 labelled dev threads, which the prompt was tuned on, so they are optimistic. heldout_40_our_labels uses threads the prompt never saw, labelled by us before running the agent; expect hidden-set numbers nearer to these."
+  }
+}

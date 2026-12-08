@@ -1,0 +1,34 @@
+{
+  "thread_id": "D069",
+  "expected": {
+    "customer_id": "C0028",
+    "intent": "complaint",
+    "vehicle": {
+      "model": "Kia Seltos",
+      "reg_number": "KA53AV6777"
+    },
+    "issue_category": "ac",
+    "urgency": "high",
+    "mood": "angry",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": true,
+      "reason": "angry"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "our_label"
+  ],
+  "notes": "Caps rage, third repeat"
+}

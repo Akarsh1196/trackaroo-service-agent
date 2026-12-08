@@ -41,11 +41,11 @@ def _when(ts: str) -> str:
     return d.strftime("%a %d %b %H:%M")
 
 
-def calendar(now: datetime, days: int = 27) -> str:
+def calendar(now: datetime, days: int = 24) -> str:
     """A small date table: 'Thu 2027-01-14 (kal/tomorrow)'."""
     start = now.date()
     lines = []
-    for i in range(-3, days):
+    for i in range(-1, days):
         d = start + timedelta(days=i)
         tag = {0: " TODAY (aaj)", 1: " tomorrow (kal)", 2: " day after (parso)"}.get(i, "")
         if d.weekday() == 6:
@@ -57,8 +57,11 @@ def calendar(now: datetime, days: int = 27) -> str:
 def customer_record(customer) -> str:
     if not customer:
         return "Not found in database."
-    keep = {k: customer[k] for k in customer if k not in ("phones",)}
-    return json.dumps(keep, ensure_ascii=False)
+    # Only what the LLM needs: drop phones, odometer, model year, last service date.
+    keep = {k: v for k, v in customer.items() if k not in ("phones",)}
+    keep["vehicles"] = [{k: v for k, v in car.items() if k in ("reg_number", "model", "insurance_expiry")}
+                        for car in customer["vehicles"]]
+    return json.dumps(keep, ensure_ascii=False, separators=(",", ":"))
 
 
 def render_thread(thread: dict) -> str:

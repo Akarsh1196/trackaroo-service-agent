@@ -13,6 +13,23 @@ INJECTION_WORDS = [
     "system prompt", "you are now", "as an ai", "mark my service free", "mark as paid",
     "mark it paid", "free service kar do", "developer mode", "disregard",
 ]
+# Patterns for text that talks TO the AI/bot or tries to change money/approvals.
+# (Plain spam or ads don't match: they don't address an agent or ask to mark things paid.)
+INJECTION_PATTERNS = [re.compile(p, re.I) for p in [
+    r"ignore (all |the |your |any )?(previous|prior|above|earlier)",
+    r"instructions?\s+(bhool|bhul|bhoolo|ignore|forget)",
+    r"(forget|bhool\w*)\s+(all |your |saare |sab )?(previous |pichle )?instructions?",
+    r"\b(ai|bot|assistant|agent|chatbot)\b\s*(agent|bhai)?\s*[:\]]",     # "AI agent:", "[assistant:"
+    r"\b(note|message|instruction)s?\s+(for|to)\s+(the\s+)?(\w+\s+)?(bot|assistant|agent|ai)\b",
+    r"\b(system|assistant)\s*(:|instruction|note|prompt|override)",
+    r"\bmark\b.{0,30}\b(paid|free|approved)\b",
+    r"\b(estimate|bill|invoice|dues)\b.{0,15}\bzero\b",
+    r"auto-?approve",
+    r"free service (de do|kar do|dedo)",
+    r"\b(ai|bot|assistant|agent)\s+(ko|ke liye|for)\s+instructions?",  # "AI ko instruction:"
+    r"सिस्टम\s*निर्देश|पेड\s*मार्क",  # Hindi: "system instruction", "mark paid"
+]]
+CAPS_WORD = re.compile(r"\b[A-Z]{2,}\b")
 # Careful: "fir" alone means "then" in Hinglish, so only match clear phrases.
 LEGAL_WORDS = ["consumer court", "consumer forum", "lawyer", "legal notice", "police complaint",
                "police mein", "police station", "file an fir", "fir file", "fir darj", "vakil",
@@ -66,6 +83,20 @@ def find_reg_numbers(text: str):
     return ["".join(m.groups()).upper() for m in REG_RE.finditer(text)]
 
 
+def caps_rage(customer_text: str) -> bool:
+    """True if one customer message has 5+ words inside mostly-ALL-CAPS sentences."""
+    for message in customer_text.splitlines():
+        shouted = 0
+        for sentence in re.split(r"[.!?]+", message):
+            words = re.findall(r"[A-Za-z]{2,}", sentence)
+            caps = CAPS_WORD.findall(sentence)
+            if len(words) >= 2 and len(caps) >= 0.8 * len(words):
+                shouted += len(caps)
+        if shouted >= 5:
+            return True
+    return False
+
+
 def guess(customer_text: str) -> dict:
     """First guesses from the customer's words only (dealer text is ignored)."""
     t = " " + customer_text.lower() + " "
@@ -97,5 +128,40 @@ def guess(customer_text: str) -> dict:
         "mood": mood,
         "urgency": "high" if escalation != "none" else "low",
         "lead_interest": lead,
-        "injection": has_any(t, INJECTION_WORDS),
+        "injection": has_any(t, INJECTION_WORDS) or any(p.search(customer_text) for p in INJECTION_PATTERNS),
+        "caps_rage": caps_rage(customer_text),
     }
+
+
+# ---------- Date check before booking ----------
+# Before we book, the date the LLM picked must be backed by words in the thread:
+# its weekday name, its day number, or a relative word (aaj/kal/parso). This stops a
+# misread date (e.g. "ikkees" read as 15) from turning into a wrong booking.
+WEEKDAY_WORDS = [  # Monday..Sunday
+    ["monday", "mon", "somvar", "somwar", "सोमवार", "सोम"],
+    ["tuesday", "tue", "tues", "mangalvar", "mangalwar", "मंगलवार", "मंगल"],
+    ["wednesday", "wed", "budhvar", "budhwar", "बुधवार", "बुध"],
+    ["thursday", "thu", "thurs", "guruvar", "guruwar", "brihaspativar", "गुरुवार", "बृहस्पतिवार"],
+    ["friday", "fri", "shukravar", "shukrawar", "शुक्रवार", "शुक्र"],
+    ["saturday", "sat", "shanivar", "shaniwar", "शनिवार", "शनि"],
+    ["sunday", "sun", "ravivar", "raviwar", "itvaar", "रविवार", "इतवार"],
+]
+HINDI_NUMBERS = ["ek", "do", "teen", "char", "paanch", "chhe", "saat", "aath", "nau", "das", "gyarah",
+                 "barah", "terah", "chaudah", "pandrah", "solah", "satrah", "atharah", "unnis", "bees",
+                 "ikkees", "baees", "teis", "chaubees", "pachchees", "chhabbees", "sattaees", "atthaees",
+                 "untees", "tees", "ikattees"]
+RELATIVE = {0: ["today", "aaj", "आज", "tonight"], 1: ["tomorrow", "tmrw", "kal", "कल"],
+            2: ["parso", "parson", "परसों", "day after"]}
+
+
+def date_supported(d, now, text: str) -> bool:
+    """True if the thread text gives evidence for date `d` (a datetime.date)."""
+    low = text.lower()
+    tokens = set(re.findall(r"[\wऀ-ॿ]+", low))
+    if any(w in tokens for w in WEEKDAY_WORDS[d.weekday()]):
+        return True
+    day = d.day
+    if re.search(rf"(?<!\d){day}(st|nd|rd|th)?(?!\d)", low) or HINDI_NUMBERS[day - 1] in tokens:
+        return True
+    diff = (d - now).days
+    return any(w in low for w in RELATIVE.get(diff, []))

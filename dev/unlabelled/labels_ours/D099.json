@@ -1,0 +1,34 @@
+{
+  "thread_id": "D099",
+  "expected": {
+    "customer_id": "C0012",
+    "intent": "payment_query",
+    "vehicle": {
+      "model": "Hyundai Verna",
+      "reg_number": "KA51RJ7568"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "not_needed",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": true,
+      "interest": "exchange"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "our_label"
+  ],
+  "notes": "Pay to collect; exchange"
+}

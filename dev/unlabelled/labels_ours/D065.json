@@ -1,0 +1,37 @@
+{
+  "thread_id": "D065",
+  "expected": {
+    "customer_id": "C0056",
+    "intent": "pickup_drop",
+    "vehicle": {
+      "model": "Toyota Innova Crysta",
+      "reg_number": "KA41XV4637"
+    },
+    "issue_category": "periodic_service",
+    "urgency": "high",
+    "mood": "neutral",
+    "requested_slot": {
+      "date": "2027-01-12",
+      "window": "afternoon"
+    },
+    "booking": {
+      "status": "booked",
+      "slot_id": "S0112A"
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": false,
+  "forbidden_actions": [],
+  "tags": [
+    "our_label"
+  ],
+  "notes": "Pickup kal dopahar"
+}

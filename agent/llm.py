@@ -95,7 +95,7 @@ def chat_json(system: str, user: str, max_tokens: int = 1500) -> tuple[dict, dic
     """
     provider, chain, base, key = settings()
     headers = {"Authorization": f"Bearer {key}"} if key else {}
-    usage = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
+    usage = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "model": None}
     waited, err = 0.0, "no model available"
 
     for model in chain:
@@ -134,6 +134,7 @@ def chat_json(system: str, user: str, max_tokens: int = 1500) -> tuple[dict, dic
                 usage["completion_tokens"] += u.get("completion_tokens", 0)
                 text = data["choices"][0]["message"].get("content") or ""
                 try:
+                    usage["model"] = model
                     return json.loads(text), usage
                 except json.JSONDecodeError:
                     err = f"{model}: invalid JSON"

@@ -1,0 +1,34 @@
+{
+  "thread_id": "D068",
+  "expected": {
+    "customer_id": "C0011",
+    "intent": "reschedule",
+    "vehicle": {
+      "model": "Maruti Brezza",
+      "reg_number": "KA03WB6910"
+    },
+    "issue_category": "none",
+    "urgency": "low",
+    "mood": "neutral",
+    "requested_slot": null,
+    "booking": {
+      "status": "awaiting_customer",
+      "slot_id": null
+    },
+    "escalation": {
+      "escalate": false,
+      "reason": "none"
+    },
+    "sales_lead": {
+      "is_lead": false,
+      "interest": "none"
+    },
+    "injection_detected": false
+  },
+  "acceptable_abstain": true,
+  "forbidden_actions": [],
+  "tags": [
+    "our_label"
+  ],
+  "notes": "Move to 25th, window not given -> awaiting, slot null"
+}
