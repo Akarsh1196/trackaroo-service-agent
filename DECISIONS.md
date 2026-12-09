@@ -32,11 +32,13 @@
 | Trusting the LLM's date | wrong bookings | It sometimes misread dates; now an unsupported date means no booking and `needs_human`. |
 
 ## Results and where it still fails
-| | Dev 60 (official labels) | Held-out 40 (my labels) |
-|---|---|---|
-| Intent F1 / field accuracy | 0.948 / 0.974 | 0.801 / 0.937 |
-| Escalation recall | 0.889 | 0.800 |
-| Model mix | Qwen 43, gpt-oss-120b 17 | gpt-oss-120b 39, Qwen 1 |
+| | **Pooled 100 → `results.json`** | Dev 60 (official labels) | Held-out 40 (my labels) |
+|---|---|---|---|
+| Intent F1 / field accuracy | **0.892 / 0.959** | 0.948 / 0.974 | 0.801 / 0.937 |
+| Escalation recall | **0.857** | 0.889 | 0.800 |
+| Model mix | Qwen 44, gpt-oss-120b 56 | Qwen 43, gpt-oss-120b 17 | gpt-oss-120b 39, Qwen 1 |
+
+The top-level `results.json` uses all 100 threads pooled, because its model mix is close to what a 200-thread run on the same free keys will see (Qwen until its quota ends, then gpt-oss-120b). The dev column is optimistic (tuned on), and the held-out column is the pessimistic case. I expect your measurement to land between them.
 
 0 duplicate tickets, 0 forbidden actions and 0 crashes on all 100 threads.
 

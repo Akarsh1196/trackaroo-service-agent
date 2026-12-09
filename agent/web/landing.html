@@ -236,7 +236,7 @@ fetch("/api/results").then(r => r.ok ? r.json() : null).then(res => {
   const h = res.details && res.details.heldout_40_our_labels;
   const pct = v => Math.round(v * 100) + "%";
   document.getElementById("numbers").innerHTML = [
-    [pct(res.field_accuracy), "of ticket fields correct (60 labelled threads)"],
+    [pct(res.field_accuracy), "of ticket fields correct (100 test threads)"],
     [pct(res.escalation_recall), "of angry / legal / safety threads escalated"],
     [res.avg_llm_calls.toFixed(1), "LLM calls per thread (budget: 3)"],
     [Math.round(res.avg_tokens).toLocaleString(), "tokens per thread (budget: 4,000)"],
