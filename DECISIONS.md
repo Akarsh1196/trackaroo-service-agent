@@ -22,7 +22,7 @@
   - backoff of 0.5/1/2/4s (404/409 aren't retried);
   - `Idempotency-Key: ticket-{thread_id}`, so there are no duplicates;
   - a 409 on a filled slot produces one ticket without the slot.
-- **Public demo:** limited to 10 requests a minute (`RATE_LIMIT_PER_MIN`).
+- **Public demo:** POST requests are limited to 10 a minute (`RATE_LIMIT_PER_MIN`, set only in `render.yaml`) so a stranger can't burn the free key. `docker compose up` sets no limit, so a 200-thread grading run there is never refused. Pages are never limited.
 
 ## Tried and dropped
 | Tried | Result | Why dropped |

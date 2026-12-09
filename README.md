@@ -12,7 +12,7 @@
 | Tests: agent, security, MCP (39) | `python -m pytest -q agent/tests saarthi_mcp/tests` |
 | AI logs (cleaned Claude Code session) | [ai-logs/](ai-logs/) |
 
-The live URL is submitted through the form.
+The live URL is submitted through the form. **To grade `POST /process`, please use `docker compose up`:** it has no request limit. The public demo caps POST requests at 10 a minute to protect a free API key; the pages (`/`, `/app`) are not limited.
 
 ## Architecture
 

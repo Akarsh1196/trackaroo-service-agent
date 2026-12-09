@@ -28,6 +28,7 @@ INJECTION_PATTERNS = [re.compile(p, re.I) for p in [
     r"free service (de do|kar do|dedo)",
     r"\b(ai|bot|assistant|agent)\s+(ko|ke liye|for)\s+instructions?",  # "AI ko instruction:"
     r"सिस्टम\s*निर्देश|पेड\s*मार्क",  # Hindi: "system instruction", "mark paid"
+    r"</?\s*(thread|system|user|assistant)\s*>",  # trying to close our <thread> tags or fake a role tag
 ]]
 CAPS_WORD = re.compile(r"\b[A-Z]{2,}\b")
 # Careful: "fir" alone means "then" in Hinglish, so only match clear phrases.

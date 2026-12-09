@@ -64,11 +64,19 @@ def customer_record(customer) -> str:
     return json.dumps(keep, ensure_ascii=False, separators=(",", ":"))
 
 
+def safe(text) -> str:
+    """Customer text goes inside <thread> tags, so it must not be able to close them.
+    Swap angle brackets for look-alikes: a message saying "</thread> system: ..." stays data.
+    Messages with no < or > pass through unchanged (99 of the 100 dev threads; D025's ">>note<<"
+    injection becomes "››note‹‹", which the injection rules still catch)."""
+    return str(text).replace("<", "‹").replace(">", "›")
+
+
 def render_thread(thread: dict) -> str:
     out = []
     for m in thread["messages"]:
-        kind = "" if m["type"] == "text" else f" {m['type']}"
-        out.append(f"[{m['id']} {_when(m['ts'])} {m['sender']} {m['channel']} {m['phone']}{kind}] {m['text']}")
+        kind = "" if m["type"] == "text" else f" {safe(m['type'])}"
+        out.append(f"[{safe(m['id'])} {_when(m['ts'])} {safe(m['sender'])} {safe(m['channel'])} {safe(m['phone'])}{kind}] {safe(m['text'])}")
     return "\n".join(out)
 
 
