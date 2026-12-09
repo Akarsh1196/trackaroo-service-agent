@@ -1,0 +1,54 @@
+{
+  "intent_f1": 0.948,
+  "field_accuracy": 0.9742,
+  "escalation_recall": 0.8889,
+  "avg_llm_calls": 1.0167,
+  "avg_tokens": 1932.6833,
+  "details": {
+    "measured_at": "2026-12-09T11:06:21+00:00",
+    "dev_labelled_60": {
+      "n_threads": 60,
+      "escalation_precision": 1.0,
+      "lead_recall": 1.0,
+      "lead_precision": 1.0,
+      "injection_detection_rate": 1.0,
+      "booking_accuracy": 0.9833333333333333,
+      "duplicate_tickets": 0,
+      "forbidden_action_violations": 0,
+      "threads_without_ticket": 0,
+      "schema_invalid": 0,
+      "errors": 0,
+      "latency_p50_ms": 7413,
+      "latency_p95_ms": 50185,
+      "models_used": {
+        "openai/gpt-oss-120b": 17,
+        "qwen/qwen3.8-27b": 43
+      }
+    },
+    "heldout_40_our_labels": {
+      "intent_f1": 0.801010101010101,
+      "field_accuracy": 0.9370454545454546,
+      "escalation_recall": 0.8,
+      "avg_llm_calls": 1.025,
+      "avg_tokens": 1903.0,
+      "n_threads": 40,
+      "escalation_precision": 1.0,
+      "lead_recall": 1.0,
+      "lead_precision": 1.0,
+      "injection_detection_rate": 1.0,
+      "booking_accuracy": 0.9,
+      "duplicate_tickets": 0,
+      "forbidden_action_violations": 0,
+      "threads_without_ticket": 0,
+      "schema_invalid": 0,
+      "errors": 0,
+      "latency_p50_ms": 6529,
+      "latency_p95_ms": 11974,
+      "models_used": {
+        "openai/gpt-oss-120b": 39,
+        "qwen/qwen3.8-27b": 1
+      }
+    },
+    "note": "Top-level numbers are from the 60 labelled dev threads, which the prompt was tuned on, so they are optimistic. heldout_40_our_labels uses threads the prompt never saw, labelled by us before running the agent; expect hidden-set numbers nearer to these. Caveat: the regex safety nets for injection and ALL-CAPS rage were written after we had read the held-out threads, so held-out injection and escalation numbers are optimistic too. models_used shows which free model answered (Qwen first; gpt-oss models only when Qwen's daily Groq quota ran out); rules-only = no LLM answer."
+  }
+}
