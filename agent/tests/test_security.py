@@ -82,3 +82,12 @@ def test_leads_csv_blocks_formula_injection():
     r = client.get("/api/leads.csv")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
     assert r.text.splitlines()[0].startswith("thread_id,customer")
+
+
+def test_landing_shows_measured_numbers_without_javascript():
+    import json
+    from pathlib import Path
+    res = json.loads((Path(__file__).resolve().parents[1] / "web/results.json").read_text())
+    html = client.get("/").text
+    assert "Loading measured results" not in html
+    assert f"{round(res['field_accuracy'] * 100)}%" in html and f"{round(res['avg_tokens']):,}" in html

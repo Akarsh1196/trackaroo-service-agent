@@ -16,7 +16,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, Response
 
 from agent import rules
 
@@ -98,9 +98,38 @@ load_seed()
 
 # ---------- pages ----------
 
+def _landing_numbers() -> tuple[str, str] | None:
+    """The proof section as plain HTML, from results.json, so it shows without JavaScript
+    (link previews, crawlers, reviewers' fetch tools). The page's script draws the same numbers."""
+    try:
+        res = json.loads((WEB / "results.json").read_text())
+    except (OSError, ValueError):
+        return None
+    pct = lambda v: f"{round(v * 100)}%"
+    cards = [(pct(res["field_accuracy"]), "of ticket fields correct (100 test threads)"),
+             (pct(res["escalation_recall"]), "of angry / legal / safety threads escalated"),
+             (f"{res['avg_llm_calls']:.1f}", "LLM calls per thread (budget: 3)"),
+             (f"{round(res['avg_tokens']):,}", "tokens per thread (budget: 4,000)")]
+    html = "".join(f'<div class="num"><b>{b}</b><span>{t}</span></div>' for b, t in cards)
+    d = res.get("details", {})
+    h, ci = d.get("heldout_40_our_labels"), d.get("confidence_95", {}).get("pooled_100")
+    fine = ("Measured with the tool server failing ~15% of calls on purpose; 0 duplicate tickets."
+            + (f" On 40 threads we never tuned on: {pct(h['field_accuracy'])} fields correct, "
+               f"{pct(h['escalation_recall'])} escalation recall. We show both because the honest number is the second one."
+               if h else "")
+            + (f" With only 100 test threads, the 95% range for fields correct is "
+               f"{pct(ci['field_accuracy'][0])}–{pct(ci['field_accuracy'][1])}." if ci else ""))
+    return html, fine
+
+
 @router.get("/", include_in_schema=False)
 def landing():
-    return FileResponse(WEB / "landing.html")
+    page = (WEB / "landing.html").read_text()
+    nums = _landing_numbers()
+    if nums:
+        page = page.replace('<div class="num"><b>—</b><span>Loading measured results…</span></div>', nums[0], 1)
+        page = page.replace('Measured with the dealership tool server failing ~15% of calls on purpose.', nums[1], 1)
+    return HTMLResponse(page)
 
 
 @router.get("/app", include_in_schema=False)

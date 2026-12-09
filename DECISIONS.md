@@ -43,7 +43,7 @@
 
 **Known failures:**
 - **D091 booked the *old* date.** The customer asked to move Thursday → Saturday evening, Saturday was full, and the agent booked Thursday. The date check confirms a date is *mentioned*, not that it is the *new* one.
-- Reschedule vs. booking and pickup vs. booking are sometimes confused (D059, D091, D092).
+- Reschedule vs. booking and pickup vs. booking are sometimes confused (D059, D091, D092). Per-intent F1 is in `results.json`: these two are the weakest (pooled: pickup_drop 0.67, reschedule 0.80; the rest 0.89–1.0).
 - **Mood** is the most-missed field (it's subjective). It matters when it changes escalation: D051's public-shaming threat wasn't escalated.
 - Quality drops on the fallback model (held-out F1 0.80 is mostly gpt-oss-120b).
 - **D055:** a dataset ordering quirk (D052 fills slot S0118E first).

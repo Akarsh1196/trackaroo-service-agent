@@ -116,6 +116,10 @@ def main():
         "pooled_100": {k: pooled[k] for k in EXTRA} | {"models_used": models},
         **{s: {k: per_set[s][k] for k in KEYS + EXTRA} | {"models_used": per_set[s]["models_used"]} for s in SETS},
         "confidence_95": all_intervals()[0],
+        # F1 for each intent, so one weak intent can't hide inside the macro average (offline, no LLM)
+        "per_intent_f1": {"pooled_100": {k: round(v, 3) for k, v in pooled["per_intent_f1"].items()},
+                          **{s: {k: round(v, 3) for k, v in score(ROOT / o, ROOT / l, None)["per_intent_f1"].items()}
+                             for s, (_, l, o) in SETS.items()}},
         "note": NOTE,
     }
     text = json.dumps(results, indent=2) + "\n"
