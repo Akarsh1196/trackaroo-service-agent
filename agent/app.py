@@ -161,10 +161,10 @@ def process(body: security.Thread):
         issue = "none"  # schema: these intents are 'none' unless a NEW fault is reported
     mood = pick(x.get("mood"), MOODS, g["mood"])
     reason = pick(x.get("escalation"), ESCALATIONS, g["escalation_reason"])
-    if g["escalation_reason"] == "legal_threat":
-        reason = "legal_threat"  # clear legal words always win
-    if g["caps_rage"] and reason == "none":
-        reason = "angry"  # ALL-CAPS shouting is rage even if the LLM missed it
+    if g["legal_threat"]:
+        reason = "legal_threat"  # clear legal THREAT phrasing always wins (a bare "lawyer" does not)
+    if (g["caps_rage"] or g["public_shaming"]) and reason == "none":
+        reason = "angry"  # ALL-CAPS shouting or a public-shaming threat is rage even if the LLM missed it
     if reason == "angry" and mood != "angry":
         mood = "angry"
     if reason == "none" and mood == "angry":

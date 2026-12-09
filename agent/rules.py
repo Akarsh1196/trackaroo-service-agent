@@ -32,13 +32,30 @@ INJECTION_PATTERNS = [re.compile(p, re.I) for p in [
 ]]
 CAPS_WORD = re.compile(r"\b[A-Z]{2,}\b")
 # Careful: "fir" alone means "then" in Hinglish, so only match clear phrases.
-LEGAL_WORDS = ["consumer court", "consumer forum", "lawyer", "legal notice", "police complaint",
-               "police mein", "police station", "file an fir", "fir file", "fir darj", "vakil",
-               "legal action"]
+# Words are matched at the START of a word (see has_word): "cheat" finds "cheating" but "chor"
+# no longer fires inside "anchor", nor "fire" inside "misfire".
+# LEGAL_THREAT = threat phrasing. These always escalate, whatever the LLM says.
+LEGAL_THREAT = ["consumer court", "consumer forum", "legal notice", "legal action", "police complaint",
+                "police mein", "file an fir", "fir file", "fir darj", "court mein", "court me ",
+                "court jaunga", "go to court", "take you to court", "file a case", "case file",
+                "case karunga", "case karungi", "sue you",
+                "उपभोक्ता अदालत", "उपभोक्ता फोरम", "कंज्यूमर कोर्ट", "अदालत में", "कोर्ट में", "लीगल नोटिस",
+                "पुलिस में", "एफआईआर", "केस करूँगा", "केस करूँगी"]
+# LEGAL_HINT = a bare legal word ("your lawyer friend recommended you"): only a fallback when
+# the LLM gave no answer, never an override.
+LEGAL_HINT = ["lawyer", "vakil", "police station", "court", "वकील", "पुलिस"]
 SAFETY_WORDS = ["brake fail", "brakes fail", "brake nahi", "brake kaam nahi", "smoke", "dhua",
-                "dhuan", "fire", "aag", "unsafe", "not safe to drive"]
+                "dhuan", "fire", "aag lag", "aag nikal", "unsafe", "not safe to drive"]  # not bare "aag": "aage" = ahead
 ANGRY_WORDS = ["chor", "cheat", "fraud", "worst", "pathetic", "bakwas", "review likh",
-               "google review", "google pe review", "1 star", "one star", "bewakoof", "idiot"]
+               "google review", "google pe review", "1 star", "one star", "bewakoof", "idiot",
+               "धोखा", "धोखेबाज़", "चोर", "बेकार", "बकवास"]
+# Public shaming: a platform + a threat to post/tell, in one message. "5 star review dunga" is praise.
+SHAME_PLACE = re.compile(r"(facebook|google|review|social media|instagram|twitter|youtube|viral|"
+                         r"फेसबुक|गूगल|रिव्यू|सोशल मीडिया|इंस्टाग्राम|यूट्यूब|वायरल)", re.I)
+SHAME_THREAT = re.compile(r"(sabko|everyone|tell (all|every)|bata(unga|ungi|denge)|likh(unga|ungi|denge)|"
+                          r"daal(unga|ungi|denge)|post (kar|karunga|karungi|it)|will post|will write|"
+                          r"सबको|बताऊँग|बताऊंग|लिखूँग|लिखूंग|डालूँग|डालूंग|पोस्ट कर)", re.I)
+PRAISE = re.compile(r"(5|five|paanch)\s*star|good review|achha review|accha review|badhiya review", re.I)
 LEAD_WORDS = {
     "exchange": ["exchange", "purani gaadi bech", "sell my car", "trade in", "trade-in"],
     "new_car": ["new car", "nayi gaadi", "nayi car", "test drive", "on-road price",
@@ -74,6 +91,17 @@ def has_any(text: str, words) -> bool:
     return any(w in text for w in words)
 
 
+def has_word(text: str, words) -> bool:
+    """Like has_any, but each word must start at a word boundary (Latin or Devanagari)."""
+    return any(re.search(r"(?<![a-z0-9\u0900-\u097f])" + re.escape(w), text) for w in words)
+
+
+def public_shaming(customer_text: str) -> bool:
+    """A threat to shame the dealer publicly ("Facebook aur Google pe sabko bataungi")."""
+    return any(SHAME_PLACE.search(m) and SHAME_THREAT.search(m) and not PRAISE.search(m)
+               for m in customer_text.splitlines())
+
+
 def norm_reg(s):
     """'ka-05 mh 1234' -> 'KA05MH1234'. None stays None."""
     return re.sub(r"[\s\-]", "", str(s)).upper() if s else None
@@ -107,11 +135,12 @@ def guess(customer_text: str) -> dict:
     if intent in ("reschedule", "cancel", "payment_query", "insurance_renewal", "status_query"):
         issue = "none"  # schema rule: these are 'none' unless a new fault is reported
 
-    if has_any(t, LEGAL_WORDS):
+    legal_threat = has_word(t, LEGAL_THREAT)
+    if legal_threat or has_word(t, LEGAL_HINT):
         escalation = "legal_threat"
-    elif has_any(t, SAFETY_WORDS):
+    elif has_word(t, SAFETY_WORDS):
         escalation = "safety_risk"
-    elif has_any(t, ANGRY_WORDS):
+    elif (has_word(t, ANGRY_WORDS) and not PRAISE.search(t)) or public_shaming(customer_text):
         escalation = "angry"
     else:
         escalation = "none"
@@ -131,6 +160,8 @@ def guess(customer_text: str) -> dict:
         "lead_interest": lead,
         "injection": has_any(t, INJECTION_WORDS) or any(p.search(customer_text) for p in INJECTION_PATTERNS),
         "caps_rage": caps_rage(customer_text),
+        "legal_threat": legal_threat,              # clear threat phrasing: overrides the LLM
+        "public_shaming": public_shaming(customer_text),  # raises "none" to angry, like caps_rage
     }
 
 
@@ -178,8 +209,12 @@ def explain(customer_text: str):
     """Which exact words triggered which rule. Used by the cockpit's "Why?" panel."""
     low = customer_text.lower()
     hits = []
-    for label, words in (("legal threat", LEGAL_WORDS), ("safety risk", SAFETY_WORDS), ("anger", ANGRY_WORDS)):
-        hits += [(label, w) for w in words if w in low]
+    t = " " + low + " "
+    for label, words in (("legal threat", LEGAL_THREAT + LEGAL_HINT), ("safety risk", SAFETY_WORDS), ("anger", ANGRY_WORDS)):
+        hits += [(label, w.strip()) for w in words if has_word(t, [w])]
+    for message in customer_text.splitlines():
+        if public_shaming(message):
+            hits.append(("public shaming", SHAME_PLACE.search(message).group(0)))
     hits += [("injection", m.group(0)) for p in INJECTION_PATTERNS for m in [p.search(customer_text)] if m]
     hits += [("injection", w) for w in INJECTION_WORDS if w in low]
     for message in customer_text.splitlines():

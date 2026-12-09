@@ -11,7 +11,7 @@
 |---|---|
 | **Main model** | `qwen/qwen3.8-27b` on Groq (free). Best on dev: intent F1 0.963, against 0.850 for `gpt-oss-120b`. |
 | **Fallback chain** | `qwen → openai/gpt-oss-120b → openai/gpt-oss-20b → rules only`. A rules-only ticket is marked `needs_human`. |
-| **Rules** | Run around the LLM, never instead of it: customer lookup by phone/reg; injection regexes; ALL-CAPS rage → escalate; legal words → `legal_threat`; and a date check before booking (the LLM's date must be backed by a word in the thread, e.g. "kal", "Monday", "21"). |
+| **Rules** | Run around the LLM, never instead of it: customer lookup by phone/reg; injection regexes; ALL-CAPS rage or a public-shaming threat ("Facebook/Google pe sabko bataungi", Hindi or English) → escalate; legal *threat phrasing* ("consumer court", "go to court", "legal notice", Hindi too) → `legal_threat` (a bare "lawyer" is only a fallback hint, so "your lawyer friend recommended you" isn't escalated); words match at word starts, so "anchor" isn't "chor" and "misfire"/"aage" aren't fire; and a date check before booking (the LLM's date must be backed by a word in the thread, e.g. "kal", "Monday", "21"). |
 | **Cost** | 1.02 LLM calls and 1.9k tokens per thread (target ≤3 calls and ≤4k tokens). |
 
 ## Rate limits
@@ -44,7 +44,8 @@
 **Known failures:**
 - **D091 booked the *old* date.** The customer asked to move Thursday → Saturday evening, Saturday was full, and the agent booked Thursday. The date check confirms a date is *mentioned*, not that it is the *new* one.
 - Reschedule vs. booking and pickup vs. booking are sometimes confused (D059, D091, D092). Per-intent F1 is in `results.json`: these two are the weakest (pooled: pickup_drop 0.67, reschedule 0.80; the rest 0.89–1.0).
-- **Mood** is the most-missed field (it's subjective). It matters when it changes escalation: D051's public-shaming threat wasn't escalated.
+- **Mood** is the most-missed field (it's subjective). It matters when it changes escalation: D051's public-shaming threat (in Hindi script) wasn't escalated in the measured run. **Fixed after that run** with the public-shaming rule above; a test replays the LLM's exact mistake and the ticket now escalates. On the saved outputs that makes escalation recall 13/14 (93%) instead of 12/14 (86%). `results.json` still shows the measured 86% until the next full run, because a free-tier re-run on 10 Dec fell back to the small gpt-oss-20b for 83 of 100 threads and wasn't a fair comparison.
+- **Hindi-script safety words are missing** from the rules (D029: car died on the road, steering heavy). The LLM catches it on Qwen/gpt-oss-120b; the small fallback model missed it.
 - Quality drops on the fallback model (held-out F1 0.80 is mostly gpt-oss-120b).
 - **D055:** a dataset ordering quirk (D052 fills slot S0118E first).
 - **Demo limits:** the queue is in memory, there's no login, and the free host sleeps when idle.

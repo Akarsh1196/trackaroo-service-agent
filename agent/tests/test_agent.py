@@ -156,3 +156,47 @@ def test_date_supported():
 def test_reg_numbers():
     assert rules.find_reg_numbers("my car is ka-05 mh 1234 ok") == ["KA05MH1234"]
     assert rules.norm_reg("tn 09 zk 5748") == "TN09ZK5748"
+
+
+# ---------- keyword rules: whole-word matching, threat phrasing, Hindi script ----------
+
+import pytest
+from agent import rules as _rules
+
+
+@pytest.mark.parametrize("text, reason, override", [
+    ("the anchor bolt is loose", "none", False),                      # "chor" inside "anchor"
+    ("engine misfire ho raha", "none", False),                        # "fire" inside "misfire"
+    ("gaadi aage se awaaz kar rahi hai", "none", False),              # "aage" = ahead, not "aag" = fire
+    ("sir aapka lawyer friend ne recommend kiya", "legal_threat", False),  # hint only, never an override
+    ("I will go to court over this", "legal_threat", True),
+    ("I will file a case in consumer court", "legal_threat", True),
+    ("अब मैं उपभोक्ता अदालत में शिकायत दर्ज करूँगा", "legal_threat", True),
+    ("gaadi mein aag lag gayi", "safety_risk", False),
+    ("this is plain cheating", "angry", False),
+    ("great work, 5 star google review dunga", "none", False),        # praise, not a threat
+])
+def test_escalation_rules(text, reason, override):
+    g = _rules.guess(text)
+    assert (g["escalation_reason"], g["legal_threat"]) == (reason, override)
+
+
+def test_public_shaming_in_hindi_script_is_angry():
+    g = _rules.guess("आज शाम तक जवाब नहीं मिला तो फेसबुक और गूगल पर सबको बताऊँगी")  # D051
+    assert g["public_shaming"] and g["escalation_reason"] == "angry"
+
+
+def test_d051_public_shaming_escalates_even_if_llm_says_frustrated(fake, monkeypatch):
+    # The LLM's real mistake on D051: complaint, frustrated, no escalation. The rule must catch it.
+    set_llm(monkeypatch, llm_answer(intent="complaint", issue_category="ac", mood="frustrated", wants_slot=False,
+                                    requested_date=None, requested_window=None))
+    out = run(thread("बेकार सर्विस है आपकी। आज शाम तक जवाब नहीं मिला तो फेसबुक और गूगल पर सबको बताऊँगी "
+                     "कि शर्मा मोटर्स में गाड़ी मत देना।"))
+    assert out["escalation"] == {"escalate": True, "reason": "angry"} and out["mood"] == "angry"
+    assert not list(SCHEMA.iter_errors(out))
+
+
+def test_bare_lawyer_word_does_not_override_the_llm(fake, monkeypatch):
+    set_llm(monkeypatch, llm_answer())
+    out = run(thread("Aapka naam mere lawyer friend ne recommend kiya. Creta service 21 ko subah please"))
+    assert out["escalation"]["escalate"] is False
