@@ -3,7 +3,7 @@
 Keeps only user/assistant messages (prompts, replies, tool calls, tool results).
 Drops app-internal records, injected <system-reminder> context and images.
 Redacts: the private email, the live URL, API-key-like strings.
-Usage: python clean_logs.py <transcript.jsonl> <out_dir> <private_email> <api_key>
+Usage: python clean_logs.py <transcript.jsonl> <out_dir> <private_email> <api_key> [extra terms to remove ...]
 (the email and key are passed as arguments so they never appear in this file)
 """
 import json
@@ -12,6 +12,8 @@ import sys
 from pathlib import Path
 
 src, out_dir, email, key = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4]
+EXTRA = [t for t in sys.argv[5:] if t]  # e.g. parts of private names, unrelated project names
+HOME = str(Path.home())
 out_dir.mkdir(parents=True, exist_ok=True)
 
 RULES = [
@@ -32,6 +34,9 @@ def clean(s: str) -> str:
         s = s.replace(key, "[API KEY REMOVED]")
     for rx, rep in RULES:
         s = rx.sub(rep, s)
+    s = s.replace(HOME, "~")  # home folder shows the Mac username
+    for term in EXTRA:
+        s = re.sub(re.escape(term), "[removed]", s, flags=re.I)
     return s
 
 
