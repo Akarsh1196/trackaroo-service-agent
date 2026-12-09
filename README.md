@@ -1,3 +1,20 @@
+# Saarthi: Service Desk Agent (my submission)
+
+| What | Where |
+|---|---|
+| Agent: `POST /process`, one thread in, one ticket out (`docker compose up`) | [agent/](agent/) |
+| Measured results (100 threads pooled; dev and held-out in `details`) | [results.json](results.json) |
+| Models, rate limits, what I dropped, where it fails | [DECISIONS.md](DECISIONS.md) |
+| My eval harness: held-out labels, per-field error report, `--rescore` | [eval/make_results.py](eval/make_results.py), [eval/our_labels.py](eval/our_labels.py), [eval/compare.py](eval/compare.py) |
+| Cockpit at `/app` (queue, highlights, why-panel, SLA timers, leads board, suggested replies) and landing page at `/` (with ROI calculator) | [agent/web/](agent/web/) |
+| **Extra:** MCP server, so Claude Desktop / Claude Code can work the queue | [saarthi_mcp/](saarthi_mcp/) |
+| Tests: agent, security, MCP (38) | `python -m pytest -q agent/tests saarthi_mcp/tests` |
+| AI logs (cleaned Claude Code session) | [ai-logs/](ai-logs/) |
+
+The live URL is submitted through the form.
+
+---
+
 # Trackaroo Round 2 starter kit: Service Desk Agent
 
 Read [BRIEF.md](BRIEF.md) first. It explains the problem, what to submit and how you're scored. This README covers how to use the kit.
