@@ -44,6 +44,7 @@ def main():
                  "by us before running the agent; expect hidden-set numbers nearer to these."),
     }
     (ROOT / "results.json").write_text(json.dumps(results, indent=2) + "\n")
+    (ROOT / "agent/web/results.json").write_text(json.dumps(results, indent=2) + "\n")  # for the landing page
     (ROOT / "eval/history").mkdir(exist_ok=True)
     for name, r in (("final_dev60", dev), ("final_heldout40", held)):
         (ROOT / f"eval/history/{name}.json").write_text(json.dumps(r, indent=2))

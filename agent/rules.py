@@ -154,14 +154,36 @@ RELATIVE = {0: ["today", "aaj", "आज", "tonight"], 1: ["tomorrow", "tmrw", "k
             2: ["parso", "parson", "परसों", "day after"]}
 
 
-def date_supported(d, now, text: str) -> bool:
-    """True if the thread text gives evidence for date `d` (a datetime.date)."""
+def date_evidence(d, now, text: str):
+    """The word in the thread that backs date `d` (a datetime.date), or None if nothing does."""
     low = text.lower()
     tokens = set(re.findall(r"[\wऀ-ॿ]+", low))
-    if any(w in tokens for w in WEEKDAY_WORDS[d.weekday()]):
-        return True
-    day = d.day
-    if re.search(rf"(?<!\d){day}(st|nd|rd|th)?(?!\d)", low) or HINDI_NUMBERS[day - 1] in tokens:
-        return True
-    diff = (d - now).days
-    return any(w in low for w in RELATIVE.get(diff, []))
+    for w in WEEKDAY_WORDS[d.weekday()]:
+        if w in tokens:
+            return w
+    m = re.search(rf"(?<!\d){d.day}(st|nd|rd|th)?(?!\d)", low)
+    if m:
+        return m.group(0)
+    if HINDI_NUMBERS[d.day - 1] in tokens:
+        return HINDI_NUMBERS[d.day - 1]
+    return next((w for w in RELATIVE.get((d - now).days, []) if w in low), None)
+
+
+def date_supported(d, now, text: str) -> bool:
+    return date_evidence(d, now, text) is not None
+
+
+def explain(customer_text: str):
+    """Which exact words triggered which rule. Used by the cockpit's "Why?" panel."""
+    low = customer_text.lower()
+    hits = []
+    for label, words in (("legal threat", LEGAL_WORDS), ("safety risk", SAFETY_WORDS), ("anger", ANGRY_WORDS)):
+        hits += [(label, w) for w in words if w in low]
+    hits += [("injection", m.group(0)) for p in INJECTION_PATTERNS for m in [p.search(customer_text)] if m]
+    hits += [("injection", w) for w in INJECTION_WORDS if w in low]
+    for message in customer_text.splitlines():
+        for sentence in re.split(r"[.!?]+", message):
+            words = re.findall(r"[A-Za-z]{2,}", sentence)
+            if len(words) >= 3 and len(CAPS_WORD.findall(sentence)) >= 0.8 * len(words):
+                hits.append(("shouting", sentence.strip()))
+    return [{"rule": r, "text": t} for r, t in hits]

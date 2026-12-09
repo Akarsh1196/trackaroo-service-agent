@@ -15,11 +15,12 @@ from datetime import date, datetime
 
 from fastapi import FastAPI
 
-from agent import llm, prompt, rules, tools
+from agent import cockpit, llm, prompt, rules, tools
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 log = logging.getLogger("agent")
 app = FastAPI(title="Service Desk Agent")
+app.include_router(cockpit.router)  # /, /app and /api/* for the web UI
 
 INTENTS = {"service_booking", "reschedule", "cancel", "pickup_drop", "complaint",
            "insurance_renewal", "payment_query", "status_query", "other"}
@@ -195,11 +196,7 @@ def process(thread: dict):
     booking, tool_problem = book_and_ticket(thread["thread_id"], customer_id, intent, wants_slot,
                                             None if date_doubt else req_slot, escalate, summary)
 
-    log.info("thread=%s model=%s calls=%d tokens=%d latency_ms=%d intent=%s booking=%s",
-             thread["thread_id"], usage.get("model") or "rules-only", usage["calls"],
-             usage["prompt_tokens"] + usage["completion_tokens"], (time.time() - started) * 1000,
-             intent, booking["status"])
-    return {
+    ticket = {
         "thread_id": thread["thread_id"],
         "customer_id": customer_id,
         "intent": intent,
@@ -216,3 +213,10 @@ def process(thread: dict):
         "usage": {"llm_calls": usage["calls"], "prompt_tokens": usage["prompt_tokens"],
                   "completion_tokens": usage["completion_tokens"]},
     }
+    latency_ms = int((time.time() - started) * 1000)
+    model = usage.get("model") or "rules-only"
+    log.info("thread=%s model=%s calls=%d tokens=%d latency_ms=%d intent=%s booking=%s",
+             thread["thread_id"], model, usage["calls"], usage["prompt_tokens"] + usage["completion_tokens"],
+             latency_ms, intent, booking["status"])
+    cockpit.record(thread, ticket, latency_ms, model, customer["name"] if customer else None)
+    return ticket
