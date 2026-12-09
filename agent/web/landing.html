@@ -91,6 +91,24 @@ h2 { font: 700 clamp(32px, 4.5vw, 56px)/1.02 var(--display); letter-spacing: -1p
 .num span { color: var(--muted); font-size: 15px; }
 .fine { color: var(--muted); font-size: 14px; margin-top: 16px; max-width: 80ch; }
 
+/* ROI calculator */
+.roi { display: grid; grid-template-columns: 1fr 1.05fr; gap: 28px; margin-top: 40px; align-items: start; }
+.inputs { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 26px; display: grid; gap: 20px; }
+.inp label { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; color: var(--muted); }
+.inp label output { font: 600 16px var(--mono); color: var(--ink); white-space: nowrap; }
+.inp small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 4px; opacity: .8; }
+input[type=range] { width: 100%; margin-top: 8px; accent-color: var(--amber); height: 22px; cursor: pointer; }
+.out { display: grid; gap: 14px; }
+.big { background: linear-gradient(135deg, rgba(255,176,32,.16), rgba(255,176,32,.03)); border: 1px solid rgba(255,176,32,.45);
+  border-radius: 22px; padding: 28px; }
+.big .lbl { font: 500 13px var(--mono); color: var(--amber); letter-spacing: 1px; text-transform: uppercase; }
+.big b { display: block; font: 700 clamp(44px, 6vw, 72px)/1 var(--display); margin: 10px 0 6px; letter-spacing: -1px; }
+.big span { color: var(--muted); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cell { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+.cell b { display: block; font: 700 30px/1.1 var(--display); }
+.cell b.g { color: var(--green); } .cell b.b { color: var(--blue); }
+.cell span { color: var(--muted); font-size: 14px; }
 .final { text-align: center; padding: 120px 0; }
 .final h2 { margin-inline: auto; max-width: 16ch; }
 footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--muted); font-size: 14px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -98,6 +116,7 @@ footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--m
 @media (max-width: 900px) {
   .hero, .lead { grid-template-columns: 1fr; gap: 32px; padding-top: 24px; }
   .three, .guards, .numbers { grid-template-columns: 1fr 1fr; }
+  .roi { grid-template-columns: 1fr; }
   section { padding: 64px 0; }
 }
 @media (max-width: 560px) {
@@ -112,7 +131,7 @@ footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--m
 <div class="wrap">
   <nav>
     <a class="logo" href="/"><i>S</i>Saarthi</a>
-    <div style="display:flex; gap:8px"><a class="cta ghost" href="#how">How it works</a><a class="cta" href="/app">Open the cockpit →</a></div>
+    <div style="display:flex; gap:8px"><a class="cta ghost" href="#roi">Your ROI</a> <a class="cta ghost" href="#how">How it works</a><a class="cta" href="/app">Open the cockpit →</a></div>
   </nav>
 
   <div class="hero">
@@ -184,6 +203,40 @@ footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--m
     <p class="fine" id="fine">Measured with the dealership tool server failing ~15% of calls on purpose.</p>
   </section>
 
+  <section id="roi">
+    <div class="eyebrow">Your dealership, your numbers</div>
+    <h2>What is Saarthi worth to you every month?</h2>
+    <p class="sub">Move the sliders to match your service desk. Every assumption is yours to change. The one number we supply, how many hidden leads Saarthi catches, comes from our measured test runs.</p>
+    <div class="roi">
+      <div class="inputs">
+        <div class="inp"><label for="r-msgs">Messages a day (WhatsApp + SMS) <output id="o-msgs"></output></label>
+          <input type="range" id="r-msgs" min="50" max="1000" step="10" value="300"></div>
+        <div class="inp"><label for="r-min">Minutes saved per message <output id="o-min"></output></label>
+          <input type="range" id="r-min" min="0.5" max="8" step="0.5" value="3">
+          <small>Reading, finding the customer, checking slots and logging a ticket, which Saarthi does for you.</small></div>
+        <div class="inp"><label for="r-cost">Advisor cost per hour <output id="o-cost"></output></label>
+          <input type="range" id="r-cost" min="100" max="800" step="25" value="250"></div>
+        <div class="inp"><label for="r-sig">Messages hiding a buying signal <output id="o-sig"></output></label>
+          <input type="range" id="r-sig" min="0.5" max="10" step="0.5" value="1">
+          <small>“Exchange ka kya scene hai?”, “wife ke liye chhoti gaadi…”. Keep this low if you’re unsure.</small></div>
+        <div class="inp"><label for="r-conv">Of those leads, how many buy from you <output id="o-conv"></output></label>
+          <input type="range" id="r-conv" min="1" max="40" step="1" value="8"></div>
+        <div class="inp"><label for="r-profit">Your gross profit per car sold <output id="o-profit"></output></label>
+          <input type="range" id="r-profit" min="10000" max="200000" step="5000" value="40000"></div>
+      </div>
+      <div class="out" aria-live="polite">
+        <div class="big"><div class="lbl">Extra value every month</div><b id="v-total">—</b><span id="v-year"></span></div>
+        <div class="pair">
+          <div class="cell"><b class="g" id="v-leads">—</b><span>hidden sales leads surfaced / month</span></div>
+          <div class="cell"><b class="g" id="v-cars">—</b><span>extra cars sold / month</span></div>
+          <div class="cell"><b class="b" id="v-hours">—</b><span>advisor hours freed / month</span></div>
+          <div class="cell"><b class="b" id="v-saved">—</b><span>advisor time saved / month</span></div>
+        </div>
+        <p class="fine" id="roi-fine" style="margin:0"></p>
+      </div>
+    </div>
+  </section>
+
   <section class="final">
     <div class="eyebrow">Try it</div>
     <h2>Open the cockpit your advisors will live in.</h2>
@@ -230,10 +283,42 @@ const SNIPPETS = ["<b>Tuesday nahi, Thursday kar do</b>", "kal subah pickup ho j
   "bonnet se dhuan nikal raha hai", "<b>seat covers ka rate bhej dena</b>", "5100 ka bill kis cheez ka hai??"];
 document.getElementById("ticker").innerHTML = [...SNIPPETS, ...SNIPPETS].map(s => `<span>“${s}”</span>`).join("");
 
+// ---------- ROI calculator: every input is the owner's; lead recall comes from our measured results ----------
+const DAYS = 26;  // working days a month
+let leadRecall = null;  // filled from /api/results
+const inr = v => {
+  if (v >= 1e7) return "₹" + (v / 1e7).toFixed(2) + " crore";
+  if (v >= 1e5) return "₹" + (v / 1e5).toFixed(1) + " lakh";
+  return "₹" + Math.round(v).toLocaleString("en-IN");
+};
+const roiNum = id => +document.getElementById(id).value;
+const roiShow = (id, text) => { document.getElementById(id).textContent = text; };
+function roi() {
+  const msgs = roiNum("r-msgs"), min = roiNum("r-min"), cost = roiNum("r-cost"), sig = roiNum("r-sig"), conv = roiNum("r-conv"), profit = roiNum("r-profit");
+  roiShow("o-msgs", msgs.toLocaleString("en-IN")); roiShow("o-min", min + " min"); roiShow("o-cost", inr(cost));
+  roiShow("o-sig", sig + "%"); roiShow("o-conv", conv + "%"); roiShow("o-profit", inr(profit));
+  const recall = leadRecall ?? 1;
+  const monthly = msgs * DAYS;
+  const hours = monthly * min / 60, saved = hours * cost;
+  const leads = monthly * sig / 100 * recall, cars = leads * conv / 100, profitAdd = cars * profit;
+  const total = saved + profitAdd;
+  roiShow("v-total", inr(total)); roiShow("v-year", inr(total * 12) + " a year");
+  roiShow("v-leads", Math.round(leads).toLocaleString("en-IN")); roiShow("v-cars", cars < 10 ? cars.toFixed(1) : Math.round(cars).toLocaleString("en-IN"));
+  roiShow("v-hours", Math.round(hours).toLocaleString("en-IN")); roiShow("v-saved", inr(saved));
+  roiShow("roi-fine", `${monthly.toLocaleString("en-IN")} messages a month (${DAYS} working days). ` +
+    (leadRecall != null ? `Saarthi flagged ${Math.round(leadRecall * 100)}% of the hidden leads in our 100 test threads, so we count ${Math.round(leadRecall * 100)}% here. `
+                        : "Lead catch rate assumed 100% until measured results load. ") +
+    `This is an estimate from your inputs, not a promise. Advisors still reply; Saarthi removes the triage.`);
+}
+document.querySelectorAll("#roi input[type=range]").forEach(el => el.addEventListener("input", roi));
+roi();
+
 // Real measured numbers (written by eval/make_results.py). Nothing is hard-coded here.
 fetch("/api/results").then(r => r.ok ? r.json() : null).then(res => {
   if (!res) { document.getElementById("numbers").innerHTML = '<div class="num"><b>soon</b><span>Results are being measured</span></div>'; return; }
   const h = res.details && res.details.heldout_40_our_labels;
+  const pooled = res.details && res.details.pooled_100;
+  if (pooled && typeof pooled.lead_recall === "number") { leadRecall = pooled.lead_recall; roi(); }
   const pct = v => Math.round(v * 100) + "%";
   document.getElementById("numbers").innerHTML = [
     [pct(res.field_accuracy), "of ticket fields correct (100 test threads)"],
