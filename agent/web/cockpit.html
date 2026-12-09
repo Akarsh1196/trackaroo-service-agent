@@ -243,7 +243,7 @@ function chipsFor(r) {
   c.push(`<span class="chip">${MOOD[t.mood]}</span>`);
   if (t.sales_lead.is_lead) c.push(`<span class="chip green">💰 ${t.sales_lead.interest.replace("_", " ")}</span>`);
   if (t.injection_detected) c.push(`<span class="chip violet">🛡 injection</span>`);
-  if (t.booking.status === "booked") c.push(`<span class="chip blue">📅 ${t.booking.slot_id}</span>`);
+  if (t.booking.status === "booked") c.push(`<span class="chip blue">📅 ${esc(t.booking.slot_id)}</span>`);
   if (t.booking.status === "awaiting_customer") c.push(`<span class="chip">⏳ awaiting</span>`);
   return c.join("");
 }
@@ -300,7 +300,7 @@ function fmtTime(ts) { const d = new Date(ts); return d.toLocaleString("en-IN", 
 function renderChat(r) {
   const t = r.ticket, th = r.thread;
   const msgs = th.messages.map(m => `
-    <div class="msg ${m.sender}">
+    <div class="msg ${m.sender === "customer" ? "customer" : "dealer"}">
       <div class="meta"><span>${m.sender === "customer" ? "👤" : "🏢"} ${m.channel === "whatsapp" ? "WhatsApp" : "SMS"}</span>
         <span>…${esc(m.phone.slice(-4))}</span><span>${fmtTime(m.ts)}</span>
         ${m.type === "voice_note_transcript" ? '<span class="tag">🎙 voice note</span>' : ""}${m.type === "forwarded" ? '<span class="tag">↪ forwarded</span>' : ""}</div>

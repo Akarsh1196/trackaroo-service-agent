@@ -18,6 +18,8 @@ import time
 
 import httpx
 
+from agent.security import redact
+
 log = logging.getLogger("agent.llm")
 
 BASE_URLS = {
@@ -122,7 +124,7 @@ def chat_json(system: str, user: str, max_tokens: int = 1500) -> tuple[dict, dic
             try:
                 r = httpx.post(f"{base}/chat/completions", json=body, headers=headers, timeout=45)
             except httpx.HTTPError as e:
-                err = f"{model}: {e}"
+                err = redact(f"{model}: {e}")
                 log.warning("LLM network error: %s", err)
                 continue
             _note_limits(model, r)
@@ -141,7 +143,7 @@ def chat_json(system: str, user: str, max_tokens: int = 1500) -> tuple[dict, dic
                     log.warning(err)
                     continue  # ask again
 
-            err = f"{model}: HTTP {r.status_code}: {r.text[:150]}"
+            err = redact(f"{model}: HTTP {r.status_code}: {r.text[:150]}")
             log.warning("LLM call failed: %s", err)
             if r.status_code == 429:
                 wait = _wait_429(r)

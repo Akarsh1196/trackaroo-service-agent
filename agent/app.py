@@ -15,11 +15,14 @@ from datetime import date, datetime
 
 from fastapi import FastAPI
 
-from agent import cockpit, llm, prompt, rules, tools
+from agent import cockpit, llm, prompt, rules, security, tools
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 log = logging.getLogger("agent")
+# httpx logs every URL at INFO, and tool URLs contain customer phone numbers: keep those out of logs.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 app = FastAPI(title="Service Desk Agent")
+app.middleware("http")(security.guard)  # size limit, rate limit, security headers
 app.include_router(cockpit.router)  # /, /app and /api/* for the web UI
 
 INTENTS = {"service_booking", "reschedule", "cancel", "pickup_drop", "complaint",
@@ -132,7 +135,8 @@ def book_and_ticket(thread_id, customer_id, intent, wants_slot, req_slot, escala
 # ---------- the endpoint ----------
 
 @app.post("/process")
-def process(thread: dict):
+def process(body: security.Thread):
+    thread = body.model_dump()  # validated against schema/thread.schema.json (else 422)
     started = time.time()
     customer_text = "\n".join(m["text"] for m in thread["messages"] if m["sender"] == "customer")
     now = datetime.fromisoformat(thread["now"]).date()
@@ -147,7 +151,7 @@ def process(thread: dict):
         x, llm_ok, usage = {}, False, e.usage  # fall back to rules, ask a human; still count the calls
 
     # A reg the LLM read (e.g. spoken in a voice note) can identify an unknown customer.
-    if customer is None and x.get("vehicle_reg"):
+    if customer is None and isinstance(x.get("vehicle_reg"), str) and x["vehicle_reg"].strip():
         customer = tools.lookup_by_reg(rules.norm_reg(x["vehicle_reg"]))
 
     # 4. merge: LLM first, rules as fallback / safety net
@@ -186,7 +190,8 @@ def process(thread: dict):
     urgency = (compute_urgency(now, escalate, bool(x.get("car_stuck")), deadline, bool(x.get("this_week")))
                if llm_ok else g["urgency"])
 
-    vehicle = pick_vehicle(customer, x.get("vehicle_reg"), x.get("vehicle_model"), customer_text)
+    as_text = lambda v: v.strip()[:60] if isinstance(v, str) and v.strip() else None
+    vehicle = pick_vehicle(customer, as_text(x.get("vehicle_reg")), as_text(x.get("vehicle_model")), customer_text)
     customer_id = customer["customer_id"] if customer else None
 
     # 5. book + one ticket. The summary is built by code, never copied from the
