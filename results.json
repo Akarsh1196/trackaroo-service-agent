@@ -73,6 +73,51 @@
         "qwen/qwen3.8-27b": 1
       }
     },
-    "note": "Top level = all 100 threads pooled (60 official-label dev + 40 held-out with our labels), scored with eval/score.py. Its model mix is close to what a ~200-thread run on the same free keys will see. Both parts are optimistic in one way: the prompt was tuned on the 60 dev threads, and the regex safety nets for injection and ALL-CAPS rage were written after we had read the 40 held-out threads. The held-out set alone (mostly gpt-oss-120b) is our pessimistic estimate. models_used shows which free model answered (Qwen first; gpt-oss only after Qwen's daily Groq quota ran out). Duplicate-ticket and missing-ticket checks need the mock-tools server, so they are taken from the per-set runs."
+    "confidence_95": {
+      "pooled_100": {
+        "intent_f1": [
+          0.8,
+          0.951
+        ],
+        "field_accuracy": [
+          0.939,
+          0.975
+        ],
+        "escalation_recall": [
+          0.625,
+          1.0
+        ]
+      },
+      "dev_labelled_60": {
+        "intent_f1": [
+          0.853,
+          1.0
+        ],
+        "field_accuracy": [
+          0.958,
+          0.989
+        ],
+        "escalation_recall": [
+          0.643,
+          1.0
+        ]
+      },
+      "heldout_40_our_labels": {
+        "intent_f1": [
+          0.647,
+          0.927
+        ],
+        "field_accuracy": [
+          0.895,
+          0.97
+        ],
+        "escalation_recall": [
+          0.333,
+          1.0
+        ]
+      },
+      "method": "Percentile bootstrap, 2000 resamples of threads with replacement (seed 42); same per-thread scoring as eval/score.py."
+    },
+    "note": "Top level = all 100 threads pooled (60 official-label dev + 40 held-out with our labels), scored with eval/score.py. Its model mix is close to what a ~200-thread run on the same free keys will see. Both parts are optimistic in one way: the prompt was tuned on the 60 dev threads, and the regex safety nets for injection and ALL-CAPS rage were written after we had read the 40 held-out threads. The held-out set alone (mostly gpt-oss-120b) is our pessimistic estimate. models_used shows which free model answered (Qwen first; gpt-oss only after Qwen's daily Groq quota ran out). Duplicate-ticket and missing-ticket checks need the mock-tools server, so they are taken from the per-set runs. confidence_95 gives bootstrap 95% ranges (eval/confidence.py): with only 100 threads (14 escalations), a hidden-set score anywhere inside the pooled range is consistent with our evidence."
   }
 }

@@ -39,7 +39,7 @@
 | Escalation recall | **0.857** | 0.889 | 0.800 |
 | Model mix | Qwen 44 / gpt-oss-120b 56 | Qwen 43 / 17 | Qwen 1 / 39 |
 
-**Why pooled:** its model mix matches what a 200-thread run on free keys will see. **Dev** is optimistic (I tuned the prompt on it). **Held-out** is the pessimistic case: I labelled it *before* running the agent, but I wrote the injection and caps-rage regexes *after* reading it, so its injection score of 1.0 is optimistic. I expect your measurement to land between pooled and held-out. On all 100 threads there were 0 duplicate tickets, 0 forbidden actions and 0 crashes.
+**Why pooled:** its model mix matches what a 200-thread run on free keys will see. **Dev** is optimistic (I tuned the prompt on it). **Held-out** is the pessimistic case: I labelled it *before* running the agent, but I wrote the injection and caps-rage regexes *after* reading it, so its injection score of 1.0 is optimistic. I expect your measurement to land between pooled and held-out. **95% bootstrap ranges (pooled, [eval/confidence.py](eval/confidence.py)):** intent F1 0.80–0.95, field accuracy 0.94–0.98, escalation recall 0.63–1.0. The escalation range is wide because there are only 14 escalations. On all 100 threads there were 0 duplicate tickets, 0 forbidden actions and 0 crashes.
 
 **Known failures:**
 - **D091 booked the *old* date.** The customer asked to move Thursday → Saturday evening, Saturday was full, and the agent booked Thursday. The date check confirms a date is *mentioned*, not that it is the *new* one.

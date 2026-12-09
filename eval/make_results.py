@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "eval"))
 from run_dev import run_threads  # noqa: E402
 from score import score  # noqa: E402
+from confidence import all_intervals  # noqa: E402
 
 AGENT, TOOLS = "http://localhost:8000/process", "http://localhost:8081"
 SETS = {  # name: (threads, labels, outputs)
@@ -42,7 +43,9 @@ NOTE = ("Top level = all 100 threads pooled (60 official-label dev + 40 held-out
         "nets for injection and ALL-CAPS rage were written after we had read the 40 held-out threads. The "
         "held-out set alone (mostly gpt-oss-120b) is our pessimistic estimate. models_used shows which free "
         "model answered (Qwen first; gpt-oss only after Qwen's daily Groq quota ran out). Duplicate-ticket and "
-        "missing-ticket checks need the mock-tools server, so they are taken from the per-set runs.")
+        "missing-ticket checks need the mock-tools server, so they are taken from the per-set runs. confidence_95 gives "
+        "bootstrap 95% ranges (eval/confidence.py): with only 100 threads (14 escalations), a hidden-set score "
+        "anywhere inside the pooled range is consistent with our evidence.")
 
 
 def models_used():
@@ -112,6 +115,7 @@ def main():
         "measured_at": measured_at,
         "pooled_100": {k: pooled[k] for k in EXTRA} | {"models_used": models},
         **{s: {k: per_set[s][k] for k in KEYS + EXTRA} | {"models_used": per_set[s]["models_used"]} for s in SETS},
+        "confidence_95": all_intervals()[0],
         "note": NOTE,
     }
     text = json.dumps(results, indent=2) + "\n"

@@ -22,14 +22,16 @@ kbd { font: 600 11px var(--mono); background: var(--panel2); border: 1px solid v
   border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: var(--muted); }
 
 /* ---------- header with live meters ---------- */
-header { display: flex; align-items: center; gap: 18px; padding: 10px 16px; border-bottom: 1px solid var(--line);
+header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line);
   background: var(--panel); position: sticky; top: 0; z-index: 5; flex-wrap: wrap; }
+@media (min-width: 1000px) { header { flex-wrap: nowrap; } }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .2px; }
 .brand a { color: inherit; text-decoration: none; }
 .logo { width: 26px; height: 26px; border-radius: 7px; background: var(--amber); display: grid; place-items: center;
   color: #111; font-weight: 800; }
 .brand small { color: var(--muted); font-weight: 500; }
-.meters { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.meters { display: flex; gap: 6px; flex-wrap: nowrap; margin-left: auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+header > .btn { flex-shrink: 0; white-space: nowrap; }
 .meter { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 9px; min-width: 78px; }
 .meter span { white-space: nowrap; }
 .meter b { display: block; font: 600 15px var(--mono); }
@@ -152,6 +154,27 @@ textarea { width: 100%; min-height: 150px; background: var(--bg); color: var(--t
 .ltable tr.row:hover { background: var(--panel2); cursor: pointer; }
 .ltable q { font-style: italic; color: var(--muted); }
 .lsum { display: flex; gap: 8px; margin: 4px 0 12px; flex-wrap: wrap; }
+/* insights charts: one hue for magnitude, status colours only for SLA state (always with icon + label) */
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+.chart { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.chart h4 { margin: 0 0 2px; font-size: 13px; }
+.chart .cap { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+.hb { display: grid; grid-template-columns: 118px 1fr 34px; align-items: center; gap: 8px; padding: 3px 0; font-size: 12.5px; }
+.hb .track { height: 10px; }
+.hb .fill { height: 10px; background: var(--blue); border-radius: 0 4px 4px 0; min-width: 2px; }
+.hb .v { color: var(--muted); font: 12px var(--mono); text-align: right; }
+.hb:hover .fill, .col:hover rect.bar { filter: brightness(1.25); }
+.stack { display: flex; gap: 2px; height: 14px; margin: 6px 0 10px; }
+.stack i { display: block; height: 100%; }
+.stack i:first-child { border-radius: 4px 0 0 4px; } .stack i:last-child { border-radius: 0 4px 4px 0; }
+.slegend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; }
+.slegend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; background: var(--c); }
+.cols text { fill: var(--muted); font: 10px var(--mono); }
+.chart details { margin-top: 8px; font-size: 12px; }
+.chart table { border-collapse: collapse; margin-top: 6px; font-size: 12px; }
+.chart td, .chart th { padding: 2px 10px 2px 0; text-align: left; } .chart th { color: var(--muted); font-weight: 500; }
+#tip { position: fixed; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12px; padding: 4px 8px; border-radius: 6px; z-index: 40; display: none; white-space: nowrap; }
+@media (max-width: 720px) { .charts { grid-template-columns: 1fr; } .hb { grid-template-columns: 96px 1fr 30px; } }
 
 @media (max-width: 1100px) { main { grid-template-columns: 300px minmax(0,1fr); } section.ticket { grid-column: 1 / -1; border-top: 1px solid var(--line); } main { height: auto; } section { max-height: none; } }
 @media (max-width: 720px) {
@@ -169,7 +192,8 @@ textarea { width: 100%; min-height: 150px; background: var(--bg); color: var(--t
   <div class="brand"><div class="logo">S</div><a href="/">Saarthi</a><small>Service Advisor Cockpit</small></div>
   <div class="meters" id="meters"></div>
   <button class="btn primary" id="newBtn" title="Run a new thread through the agent (N)">+ New thread <kbd>N</kbd></button>
-  <button class="btn" id="leadsBtn" title="Sales leads board (L)">💰 Leads <kbd>L</kbd></button>
+  <button class="btn" id="insightsBtn" title="Charts for the whole queue (I)">📊 Insights</button>
+  <button class="btn" id="leadsBtn" title="Sales leads board (L)">💰 Leads</button>
   <button class="btn hide-sm" id="helpBtn" title="Keyboard shortcuts (?)"><kbd>?</kbd></button>
 </header>
 <nav class="tabs" id="tabs">
@@ -212,6 +236,15 @@ textarea { width: 100%; min-height: 150px; background: var(--bg); color: var(--t
       <tbody id="leadRows"></tbody></table></div>
   </div>
 </div>
+<div class="modal" id="insightsModal" role="dialog" aria-label="Queue insights">
+  <div class="box" style="width:min(980px,100%)">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px">
+      <h3 style="margin:0">📊 Queue insights</h3><button class="btn" data-close>Close</button>
+    </div>
+    <div class="charts" id="charts"></div>
+  </div>
+</div>
+<div id="tip" role="tooltip"></div>
 <div class="modal" id="helpModal" role="dialog" aria-label="Keyboard shortcuts">
   <div class="box" style="width:min(420px,100%)">
     <h3>Keyboard shortcuts</h3>
@@ -224,6 +257,7 @@ textarea { width: 100%; min-height: 150px; background: var(--bg); color: var(--t
       <span><kbd>/</kbd></span><span>Search</span>
       <span><kbd>1</kbd>–<kbd>8</kbd></span><span>Filters</span>
       <span><kbd>L</kbd></span><span>Sales leads board</span>
+      <span><kbd>I</kbd></span><span>Queue insights (charts)</span>
       <span><kbd>S</kbd></span><span>Send this lead to sales</span>
       <span><kbd>N</kbd></span><span>Run a new thread</span>
       <span><kbd>Esc</kbd></span><span>Close dialogs</span>
@@ -493,6 +527,56 @@ async function sendLead(id) {
   toast("Lead + evidence sent to the sales team"); renderAll(); if ($("#leadsModal").classList.contains("open")) renderLeads();
 }
 
+// ---------- insights: 4 small charts over the whole queue ----------
+function countBy(list, key) { const m = {}; list.forEach(r => { const k = key(r); m[k] = (m[k] || 0) + 1; }); return m; }
+function table(rows, head) {
+  return `<details><summary>Data table</summary><table><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr>${
+    rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></details>`;
+}
+function hbars(entries, total) {  // horizontal bars, one hue; rows are full-width hover targets
+  const max = Math.max(1, ...entries.map(e => e[1]));
+  return entries.map(([label, n]) => `<div class="hb" data-tip="${esc(label)}: ${n} of ${total} (${Math.round(100 * n / total)}%)">
+    <span>${esc(label)}</span><div class="track"><div class="fill" style="width:${100 * n / max}%"></div></div><span class="v">${n}</span></div>`).join("");
+}
+function renderInsights() {
+  const all = records, total = all.length || 1;
+  // 1. queue health (status colours + icon + label, never colour alone)
+  const st = { ok: 0, soon: 0, over: 0, done: 0 };
+  all.forEach(r => { const s = sla(r); st[!s ? "done" : s.state === "over" ? "over" : s.state === "soon" ? "soon" : "ok"]++; });
+  const parts = [["ok", "✓ On time", "var(--green)"], ["soon", "⏳ Due soon", "var(--amber)"], ["over", "⛔ Overdue", "var(--red)"], ["done", "✔ Resolved", "var(--muted)"]];
+  const health = `<div class="chart"><h4>Queue health</h4><div class="cap">Reply-time targets: legal/safety 15 min, angry 30, needs-human 60, high urgency 2 h, others 8 h</div>
+    <div class="stack">${parts.filter(p => st[p[0]]).map(([k, l, c]) => `<i style="flex:${st[k]};background:${c}" data-tip="${l}: ${st[k]}"></i>`).join("")}</div>
+    <div class="slegend">${parts.map(([k, l, c]) => `<span style="--c:${c}">${l} <b>${st[k]}</b></span>`).join("")}</div>
+    ${table(parts.map(([k, l]) => [l, st[k]]), ["State", "Tickets"])}</div>`;
+  // 2. what customers want
+  const intents = Object.entries(countBy(all, r => LABEL[r.ticket.intent])).sort((a, b) => b[1] - a[1]);
+  const want = `<div class="chart"><h4>What customers want</h4><div class="cap">Intent of each thread</div>${hbars(intents, total)}${table(intents, ["Intent", "Threads"])}</div>`;
+  // 3. when messages arrive (customer messages, by hour of the thread's own clock)
+  const hours = Array(24).fill(0);
+  all.forEach(r => r.thread.messages.forEach(m => { if (m.sender === "customer") hours[+m.ts.slice(11, 13)]++; }));
+  const hmax = Math.max(1, ...hours), peak = hours.indexOf(hmax), W = 440, H = 120, bw = W / 24;
+  const cols = hours.map((n, h) => `<g class="col" data-tip="${String(h).padStart(2, "0")}:00–${String(h).padStart(2, "0")}:59 · ${n} messages">
+      <rect x="${h * bw}" y="0" width="${bw}" height="${H}" fill="transparent"></rect>
+      <rect class="bar" x="${h * bw + 1}" y="${H - (n / hmax) * (H - 14)}" width="${bw - 2}" height="${(n / hmax) * (H - 14)}" rx="2" fill="var(--blue)"></rect></g>`).join("");
+  const ticks = [0, 6, 12, 18, 23].map(h => `<text x="${h * bw + bw / 2}" y="${H + 13}" text-anchor="middle">${h}h</text>`).join("");
+  const when = `<div class="chart"><h4>When customers write</h4><div class="cap">Customer messages by hour · busiest ${String(peak).padStart(2, "0")}:00 (${hmax})</div>
+    <svg class="cols" viewBox="0 0 ${W} ${H + 16}" width="100%" role="img" aria-label="Customer messages by hour, busiest at ${peak}:00">
+      <line x1="0" y1="${H}" x2="${W}" y2="${H}" stroke="var(--line)"></line>${cols}${ticks}</svg>
+    ${table(hours.map((n, h) => [`${h}:00`, n]).filter(r => r[1]), ["Hour", "Messages"])}</div>`;
+  // 4. customer mood (ordered calm -> angry; one hue, the label carries the meaning)
+  const moods = ["positive", "neutral", "frustrated", "angry"].map(m => [MOOD[m], all.filter(r => r.ticket.mood === m).length]);
+  const mood = `<div class="chart"><h4>Customer mood</h4><div class="cap">${all.filter(r => r.ticket.escalation.escalate).length} threads escalated to a manager</div>${hbars(moods, total)}${table(moods, ["Mood", "Threads"])}</div>`;
+  $("#charts").innerHTML = health + want + when + mood;
+}
+function openInsights() { renderInsights(); $("#insightsModal").classList.add("open"); }
+// one shared tooltip for every [data-tip] mark
+document.addEventListener("mousemove", e => {
+  const el = e.target.closest && e.target.closest("[data-tip]"), tip = $("#tip");
+  if (!el) { tip.style.display = "none"; return; }
+  tip.textContent = el.dataset.tip; tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px";
+});
+
 function renderAll() {
   renderMeters(); renderFilters(); renderQueue();
   const r = records.find(x => x.thread_id === sel);
@@ -506,6 +590,7 @@ async function load() {
     records = a; stats = b;
     if (!sel && records.length) sel = visible()[0]?.thread_id;
     if (changed) renderAll(); else renderMeters();
+    if ($("#insightsModal").classList.contains("open")) renderInsights();
   } catch (e) { toast("Can't reach the agent"); }
 }
 
@@ -554,6 +639,7 @@ $("#leadRows").addEventListener("click", e => {
   const row = e.target.closest("tr.row"); if (row) { $("#leadsModal").classList.remove("open"); filter = "all"; select(row.dataset.id); }
 });
 $("#leadsBtn").addEventListener("click", openLeads);
+$("#insightsBtn").addEventListener("click", openInsights);
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => document.querySelectorAll(".modal").forEach(m => m.classList.remove("open"))));
 $("#helpBtn").addEventListener("click", () => $("#helpModal").classList.add("open"));
 $("#newBtn").addEventListener("click", openNew);
@@ -594,6 +680,7 @@ document.addEventListener("keydown", e => {
   else if (k === "/") { e.preventDefault(); $("#search").focus(); }
   else if (k === "?") $("#helpModal").classList.add("open");
   else if (k === "l") openLeads();
+  else if (k === "i") openInsights();
   else if (k === "s") $("[data-act=lead]")?.click();
   else if (/^[1-8]$/.test(k)) { filter = FILTERS[+k - 1][0]; renderAll(); }
 });

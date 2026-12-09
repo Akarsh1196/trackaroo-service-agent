@@ -318,6 +318,7 @@ fetch("/api/results").then(r => r.ok ? r.json() : null).then(res => {
   if (!res) { document.getElementById("numbers").innerHTML = '<div class="num"><b>soon</b><span>Results are being measured</span></div>'; return; }
   const h = res.details && res.details.heldout_40_our_labels;
   const pooled = res.details && res.details.pooled_100;
+  const ci = res.details && res.details.confidence_95 && res.details.confidence_95.pooled_100;
   if (pooled && typeof pooled.lead_recall === "number") { leadRecall = pooled.lead_recall; roi(); }
   const pct = v => Math.round(v * 100) + "%";
   document.getElementById("numbers").innerHTML = [
@@ -328,7 +329,8 @@ fetch("/api/results").then(r => r.ok ? r.json() : null).then(res => {
   ].map(([b, s]) => `<div class="num"><b>${b}</b><span>${s}</span></div>`).join("");
   if (h) document.getElementById("fine").textContent =
     `Measured with the tool server failing ~15% of calls on purpose; 0 duplicate tickets. On 40 threads we never tuned on: ` +
-    `${pct(h.field_accuracy)} fields correct, ${pct(h.escalation_recall)} escalation recall. We show both because the honest number is the second one.`;
+    `${pct(h.field_accuracy)} fields correct, ${pct(h.escalation_recall)} escalation recall. We show both because the honest number is the second one.` +
+    (ci ? ` With only 100 test threads, the 95% range for fields correct is ${pct(ci.field_accuracy[0])}–${pct(ci.field_accuracy[1])}.` : "");
 });
 </script>
 </body>
