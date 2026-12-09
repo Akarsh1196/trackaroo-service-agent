@@ -14,6 +14,38 @@
 
 The live URL is submitted through the form.
 
+## Architecture
+
+One thread in, one ticket out. Cheap rules run first, then exactly one LLM call, then plain code checks the answer before anything is booked.
+
+```mermaid
+flowchart TD
+    IN["POST /process<br/>one WhatsApp/SMS thread"] --> SEC["security.py<br/>schema check, size + rate limit"]
+    SEC --> R["1. rules.py<br/>regex: injection, legal threat,<br/>ALL-CAPS rage, reg numbers"]
+    SEC --> L["2. find customer<br/>by phone, then by reg number"]
+    R --> P["prompt.py<br/>thread + customer + calendar"]
+    L --> P
+    P --> LLM["3. ONE LLM call (llm.py)<br/>Qwen → gpt-oss-120b → gpt-oss-20b<br/>max 60 s waiting in total"]
+    LLM -- "JSON answer, or nothing<br/>if every model fails" --> M["4. merge in app.py<br/>rules override LLM on safety,<br/>date check, urgency from dates<br/>no answer → rules only + needs_human"]
+    M --> B["5. check slot + create ticket<br/>idempotency key → no duplicates"]
+    B --> OUT["ticket JSON<br/>(schema/ticket.schema.json)"]
+    B --> Q["cockpit queue<br/>/app for staff, / landing"]
+
+    subgraph T["Mock dealership tools :8081 (fail ~15% on purpose, retried)"]
+        T1["lookup_by_phone / lookup_by_reg"]
+        T2["check_slot / create_ticket"]
+    end
+    L -.-> T1
+    B -.-> T2
+```
+
+| Step | File | Why it is there |
+|---|---|---|
+| Rules first | [agent/rules.py](agent/rules.py) | Free and instant. Safety signals (legal threats, injection) can't be talked away by the model. |
+| One LLM call | [agent/llm.py](agent/llm.py), [agent/prompt.py](agent/prompt.py) | Reads Hinglish/Hindi meaning. One call keeps it at ~1,900 tokens and 1.02 calls per thread. |
+| Merge + checks | [agent/app.py](agent/app.py) | Code, not the model, decides urgency and checks the date really appears in the thread. Doubt → `needs_human`. |
+| Tools | [agent/tools.py](agent/tools.py) | Retries temporary failures; the same idempotency key on every retry, so a retry never makes a second ticket. |
+
 ---
 
 # Trackaroo Round 2 starter kit: Service Desk Agent
