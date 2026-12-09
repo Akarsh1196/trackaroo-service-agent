@@ -32,28 +32,41 @@ kbd { font: 600 11px var(--mono); background: var(--surface2); border: 1px solid
 nav.side { display: flex; flex-direction: column; gap: 2px; padding: 16px 12px; border-right: 1px solid var(--line); background: var(--surface); }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; padding: 4px 8px 18px; text-decoration: none; }
 .logo { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; display: grid; place-items: center; font-weight: 800; }
-.navlink { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; text-decoration: none; color: var(--muted); }
+.navlink { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 999px; text-decoration: none; color: var(--muted); transition: background .15s, color .15s; }
 .navlink:hover { background: var(--surface2); color: var(--text); }
-.navlink.on { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+.navlink.on { background: var(--accent-soft); box-shadow: inset 0 0 0 1px rgba(129,140,248,.25); color: var(--text); font-weight: 600; }
 .navlink.on svg { color: var(--accent-ink); }
 .navlink svg { width: 18px; height: 18px; flex: none; }
 .navlink .count { margin-left: auto; font: 600 11px var(--mono); color: var(--muted); }
 .navlink .count.hot { color: var(--red); }
 .spacer { flex: 1; }
-.navnew { justify-content: center; background: var(--accent); color: #fff; font-weight: 600; }
-.navnew:hover, .navnew.on { background: var(--accent-hi); color: #fff; }
+.navnew { justify-content: center; color: #fff; font-weight: 600; border-radius: 999px; background: var(--btn-grad); box-shadow: var(--btn-ring); }
+.navnew:hover, .navnew.on { color: #fff; background: var(--btn-grad); box-shadow: var(--btn-ring-hi); }
 .navnew.on svg { color: #fff; }
 .hint { color: var(--faint); font-size: 12px; padding: 10px 10px 0; }
 .hint button { background: none; border: 0; padding: 0; cursor: pointer; }
 #view { min-width: 0; overflow: auto; }
 
-.btn { background: var(--surface2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
-.btn:hover { border-color: var(--faint); }
-.btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
-.btn.primary:hover { background: var(--accent-hi); border-color: var(--accent-hi); }
+/* buttons: same family as the landing page. Glass by default, glossy indigo for the one main action */
+:root { --btn-grad: linear-gradient(180deg, #7476f2 0%, #5b5bd6 55%, #4f46e5 100%);
+  --btn-ring: inset 0 1px 0 rgba(255,255,255,.25), 0 0 0 1px rgba(129,140,248,.5), 0 6px 18px -8px rgba(99,102,241,.8);
+  --btn-ring-hi: inset 0 1px 0 rgba(255,255,255,.3), 0 0 0 1px rgba(165,180,252,.75), 0 10px 26px -10px rgba(124,92,246,.95); }
+.btn { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap; text-decoration: none;
+  font: 500 13px/1.2 Inter, system-ui, sans-serif; color: var(--text);
+  background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1);
+  transition: background .15s, box-shadow .15s, transform .15s; }
+.btn:hover { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+.btn:active { transform: scale(.97); }
+.btn.primary { color: #fff; font-weight: 600; background: var(--btn-grad); box-shadow: var(--btn-ring); }
+.btn.primary::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: translateX(-120%);
+  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.3) 50%, transparent 70%); transition: transform .7s ease; }
+.btn.primary:hover { background: var(--btn-grad); box-shadow: var(--btn-ring-hi); }
+.btn.primary:hover::before { transform: translateX(120%); }
 :focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
-.btn.ghost { background: none; }
-.btn:disabled { opacity: .5; cursor: default; }
+.btn.ghost { background: none; box-shadow: none; }
+.btn.ghost:hover { background: rgba(255,255,255,.06); }
+.btn:disabled { opacity: .5; cursor: default; transform: none; }
 
 /* ---------- page (leads, insights, new) ---------- */
 .page { max-width: 1080px; margin: 0 auto; padding: 32px 28px 60px; }
@@ -62,28 +75,72 @@ nav.side { display: flex; flex-direction: column; gap: 2px; padding: 16px 12px; 
 .pagehead { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 
 /* ---------- inbox: list + detail ---------- */
-.inbox { display: grid; grid-template-columns: 340px minmax(0, 1fr); height: 100vh; }
+.inbox { display: grid; grid-template-columns: 380px minmax(0, 1fr); height: 100vh; }
 .listpane { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
 .listhead { padding: 18px 16px 10px; }
-.listhead h1 { font-size: 18px; margin: 0 0 12px; }
+.listhead h1 { font-size: 18px; margin: 0; }
+.lhtop { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.lhtop .acts { display: flex; align-items: center; gap: 4px; }
+.linkbtn { background: none; border: 0; color: var(--muted); font: 500 12.5px Inter, sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 6px 8px; border-radius: 8px; }
+.linkbtn:hover { color: var(--text); background: rgba(255,255,255,.05); }
+.linkbtn svg { width: 15px; height: 15px; }
+.bell { position: relative; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.bell:hover, .bell.on { background: rgba(255,255,255,.06); color: var(--text); }
+.bell svg { width: 18px; height: 18px; }
+.bell b { position: absolute; top: 3px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--accent); color: #fff; font: 700 10px/16px Inter, sans-serif; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
 .search { width: 100%; background: var(--surface2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: var(--text); font: inherit; }
 .search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.tabs { display: flex; gap: 2px; margin-top: 12px; background: var(--surface); border-radius: 8px; padding: 3px; }
-.tabs button { flex: 1; background: none; border: 0; border-radius: 6px; padding: 5px 6px; cursor: pointer; color: var(--muted); font-size: 13px; }
-.tabs button.on { background: var(--surface2); color: var(--text); font-weight: 600; }
-.tabs i { font-style: normal; color: var(--faint); margin-left: 4px; font-size: 12px; }
-#list { overflow: auto; flex: 1; padding: 4px 8px 16px; }
-.row { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 10px; padding: 10px 10px; border-radius: 8px; text-decoration: none; }
-.row:hover { background: var(--surface); }
-.row.sel { background: var(--surface2); box-shadow: inset 2px 0 0 var(--accent); }
-.row.done { opacity: .5; }
-.dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; background: var(--c, transparent); }
-.rtop { display: flex; justify-content: space-between; gap: 8px; }
-.rtop b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rtop time { color: var(--faint); font-size: 12px; white-space: nowrap; }
-.rtop time.late { color: var(--red); }
-.rsub { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tag { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 500; color: var(--tc, var(--muted)); }
+/* underline tabs with count pills (21st.dev "Notification Panel" style) */
+.tabs { display: flex; gap: 4px; margin: 10px -16px 0; padding: 0 12px; border-bottom: 1px solid var(--line); }
+.tabs button { position: relative; background: none; border: 0; padding: 10px 8px; cursor: pointer; color: var(--muted); font: 500 13px Inter, sans-serif; display: inline-flex; align-items: center; gap: 6px; transition: color .15s; }
+.tabs button:hover { color: var(--text); }
+.tabs button.on { color: var(--text); }
+.tabs button.on::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--text); }
+.tabs i { font: 600 10.5px/1 Inter, sans-serif; font-style: normal; padding: 3px 6px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--muted); }
+.tabs i.hot { background: var(--accent); color: #fff; }
+#list { overflow: auto; flex: 1; }
+/* rows: avatar with a status badge, name + one line of meta, the customer's own words, an unread dot */
+.row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 8px; gap: 12px; padding: 14px 16px; text-decoration: none;
+  border-bottom: 1px solid rgba(255,255,255,.05); transition: background .12s; }
+.row:hover { background: rgba(255,255,255,.025); }
+.row.sel { background: rgba(110,110,230,.09); box-shadow: inset 2px 0 0 var(--accent); }
+.row.done { opacity: .55; }
+.av { position: relative; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 600 13px Inter, sans-serif; color: #fff;
+  background: hsl(var(--h) 40% 32%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.av .bd { position: absolute; right: -3px; bottom: -3px; width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--bc); box-shadow: 0 0 0 2px var(--bg); }
+.av .bd svg { width: 10px; height: 10px; color: #fff; }
+.rtop { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.rtop .who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 13.5px; }
+.rtop .who b { color: var(--text); font-weight: 600; }
+.rmeta { color: var(--faint); font-size: 12.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rmeta .late { color: var(--red); }
+.rmeta .tag { color: var(--tc, var(--muted)); font-weight: 500; }
+.rmeta .sep { margin: 0 5px; opacity: .6; }
+.rq { margin-top: 8px; padding: 7px 10px; border-radius: 9px; background: rgba(255,255,255,.04); color: var(--muted); font-size: 12.5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unread { width: 7px; height: 7px; border-radius: 50%; margin-top: 6px; background: transparent; }
+.row.new .unread { background: var(--blue); }
+.row.new .who b::after { content: ""; }
+
+/* notifications panel */
+.npanel { position: fixed; z-index: 40; width: 400px; max-height: min(640px, calc(100vh - 32px)); display: none; flex-direction: column;
+  background: #111114; border: 1px solid rgba(255,255,255,.09); border-radius: 16px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.8), 0 0 0 1px rgba(0,0,0,.4); overflow: hidden; }
+.npanel.open { display: flex; }
+.nhead { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px 4px; }
+.nhead h3 { margin: 0; font-size: 16px; }
+.npanel .tabs { margin: 4px 0 0; padding: 0 10px; }
+.nlist { overflow: auto; }
+.nitem { display: grid; grid-template-columns: 36px minmax(0, 1fr) 8px; gap: 12px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.05); cursor: pointer; }
+.nitem:hover { background: rgba(255,255,255,.025); }
+.nitem .txt { font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+.nitem .txt b { color: var(--text); font-weight: 600; }
+.nitem .meta { color: var(--faint); font-size: 12px; margin-top: 3px; }
+.nitem .rq { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.nitem .nacts { display: flex; gap: 6px; margin-top: 10px; }
+.nitem.new .unread { background: var(--blue); }
+.nempty { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 14px; }
+.nfoot { padding: 10px 18px; border-top: 1px solid var(--line); color: var(--faint); font-size: 12px; }
 .empty { color: var(--muted); padding: 48px 20px; text-align: center; }
 
 .detail { overflow: auto; min-width: 0; }
@@ -119,8 +176,8 @@ mark.flash { animation: flash 1.2s ease-out 2; }
 .reply .rh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .reply textarea { width: 100%; min-height: 110px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: 13.5px/1.5 Inter, system-ui, sans-serif; resize: vertical; }
 .reply .rf { display: flex; align-items: center; gap: 10px; margin-top: 8px; color: var(--faint); font-size: 12px; }
-.seg { display: inline-flex; background: var(--surface2); border-radius: 6px; padding: 2px; }
-.seg button { background: none; border: 0; border-radius: 4px; padding: 1px 9px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.seg { display: inline-flex; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); border-radius: 999px; padding: 2px; }
+.seg button { background: none; border: 0; border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--muted); cursor: pointer; }
 .seg button.on { background: var(--accent-soft); color: var(--accent-ink); }
 
 /* side facts */
@@ -175,8 +232,9 @@ table.t q { color: var(--muted); font-style: italic; }
 
 /* new thread */
 .samples { display: grid; gap: 8px; margin-bottom: 16px; }
-.sample { text-align: left; background: var(--surface); border: 1px solid transparent; border-radius: var(--r); padding: 10px 14px; cursor: pointer; }
-.sample:hover, .sample.on { border-color: var(--accent); }
+.sample { text-align: left; background: rgba(255,255,255,.03); border: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); border-radius: var(--r); padding: 10px 14px; cursor: pointer; transition: box-shadow .15s, background .15s; }
+.sample:hover { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+.sample.on { background: var(--accent-soft); box-shadow: inset 0 0 0 1px rgba(129,140,248,.55); }
 .sample b { font-family: var(--mono); font-size: 12.5px; margin-right: 8px; color: var(--muted); }
 #threadJson { width: 100%; min-height: 180px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; font: 12px var(--mono); }
 .runrow { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
@@ -198,12 +256,13 @@ table.t q { color: var(--muted); font-style: italic; }
   nav.side { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; flex-direction: row; padding: 6px; border-right: 0; border-top: 1px solid var(--line); gap: 4px; }
   .brand, .spacer, .hint { display: none; }
   .navlink { flex: 1; flex-direction: column; gap: 2px; font-size: 11px; padding: 6px 4px; }
-  .navlink { position: relative; }
+  .navlink, .navnew { position: relative; border-radius: 12px; }
   .navlink .count { position: absolute; top: 2px; left: calc(50% + 10px); margin: 0; font-size: 10px; }
   #view { padding-bottom: 64px; overflow: visible; }
   .inbox { grid-template-columns: 1fr; height: auto; }
   .listpane { border-right: 0; } #list { overflow: visible; }
   .inbox.has-detail .listpane { display: none; }
+  .npanel { left: 8px !important; right: 8px; top: 8px !important; width: auto; max-height: calc(100vh - 88px); }
   .inbox:not(.has-detail) .detail { display: none; }
   .back { display: inline; }
   .dhead { padding: 12px 16px; top: 0; } .dhead .acts { margin-left: 0; width: 100%; }
@@ -237,11 +296,19 @@ table.t q { color: var(--muted); font-style: italic; }
   <main id="view"></main>
 </div>
 
+<div class="npanel" id="npanel" role="dialog" aria-label="Notifications">
+  <div class="nhead"><h3>Notifications</h3><button class="linkbtn" id="nMarkAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12.5l4 4 8-9M10 16.5l1 1 8-9"/></svg>Mark all as read</button></div>
+  <div class="tabs"></div>
+  <div class="nlist"></div>
+  <div class="nfoot">Escalations, human checks, blocked injections and unsent leads. Press <kbd>B</kbd> to open.</div>
+</div>
+
 <div class="modal" id="helpModal" role="dialog" aria-label="Keyboard shortcuts">
   <div class="box">
     <h3>Keyboard shortcuts</h3>
     <div class="keys">
       <span><kbd>J</kbd> <kbd>K</kbd></span><span>Next / previous ticket</span>
+      <span><kbd>B</kbd></span><span>Notifications</span>
       <span><kbd>R</kbd></span><span>Resolve (or reopen)</span>
       <span><kbd>H</kbd></span><span>Hand to the manager</span>
       <span><kbd>S</kbd></span><span>Send lead to sales</span>
@@ -312,6 +379,34 @@ function mainTag(r) {
   return [t.urgency === "high" ? "High urgency" : "", "var(--amber)"];
 }
 const shortDay = d => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+// ---------- unread: a ticket is "new" until you open it in this browser ----------
+const seen = new Set(JSON.parse(localStorage.getItem("saarthi.seen") || "[]"));
+const saveSeen = () => localStorage.setItem("saarthi.seen", JSON.stringify([...seen]));
+const isNew = r => !seen.has(r.thread_id);
+function markSeen(ids) { let ch = false; ids.forEach(id => { if (!seen.has(id)) { seen.add(id); ch = true; } }); if (ch) { saveSeen(); renderBell(); } }
+
+// avatar: initials on a hue picked from the name, plus a small badge for the most important thing
+const initials = n => (n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "?";
+const hue = n => [...(n || "?")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+const ICON = {
+  alert: '<path d="M12 8v5M12 16.5v.01"/>', money: '<path d="M8 8h8M8 12h8M10 8c4 0 4 4 0 4l5 5"/>', cal: '<path d="M7 4v3M17 4v3M5 9h14M6 6h12v13H6z"/>',
+  shield: '<path d="M12 4l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V7z"/>', q: '<path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 16.5v.01"/>',
+  check: '<path d="M6 12.5l4 4 8-9"/>', clock: '<path d="M12 7v5l3 2"/>' };
+function badge(r) {
+  const t = r.ticket, e = t.escalation.reason;
+  if (r.status === "resolved") return ["check", "#52525b"];
+  if (e !== "none" && t.escalation.escalate) return ["alert", "var(--red)"];
+  if (t.injection_detected) return ["shield", "var(--violet)"];
+  if (t.needs_human) return ["q", "#b45309"];
+  if (t.sales_lead.is_lead) return ["money", "var(--green)"];
+  if (t.booking.status === "booked") return ["cal", "var(--blue)"];
+  return ["clock", "#52525b"];
+}
+function avatar(r) {
+  const [ic, c] = badge(r), n = r.customer_name || "Unknown";
+  return `<span class="av" style="--h:${hue(n)}" aria-hidden="true">${esc(initials(n))}<span class="bd" style="--bc:${c}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ICON[ic]}</svg></span></span>`;
+}
+const lastCustomer = r => [...r.thread.messages].reverse().find(m => m.sender === "customer")?.text || "";
 const dotColor = r => r.status === "resolved" ? "transparent" : prio(r) <= 2 ? "var(--red)" : prio(r) <= 4 ? "var(--amber)" : "var(--faint)";
 
 function visible() {
@@ -337,7 +432,7 @@ function route() {
       return history.replaceState(null, "", `#/inbox/${enc(first.thread_id)}`), route();
     }
     if (mounted !== "inbox") mountInbox();
-    sel = id; renderList(); renderDetail(true);
+    sel = id; if (id) markSeen([id]); renderList(); renderDetail(true);
     $(".inbox").classList.toggle("has-detail", !!id);
   } else {
     mounted = page; sel = null;
@@ -353,7 +448,9 @@ function mountInbox() {
   mounted = "inbox";
   $("#view").innerHTML = `<div class="inbox">
     <section class="listpane">
-      <div class="listhead"><h1>Inbox</h1>
+      <div class="listhead"><div class="lhtop"><h1>Inbox</h1><div class="acts">
+          <button class="linkbtn" id="markAll" title="Mark every ticket as read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12.5l4 4 8-9M10 16.5l1 1 8-9"/></svg>Mark all as read</button>
+          <button class="bell" id="bell" aria-label="Notifications" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><b id="bellN" hidden></b></button></div></div>
         <input class="search" id="search" placeholder="Search name, car, reg, thread" aria-label="Search" value="${esc(query)}">
         <div class="tabs" id="tabs"></div></div>
       <div id="list"></div>
@@ -362,19 +459,67 @@ function mountInbox() {
   </div>`;
   $("#search").addEventListener("input", e => { query = e.target.value; renderList(); });
   $("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { tab = b.dataset.t; query = ""; $("#search").value = ""; renderList(); } });
+  $("#markAll").addEventListener("click", () => { markSeen(records.map(r => r.thread_id)); renderList(); renderPanel(); toast("Everything marked as read"); });
+  $("#bell").addEventListener("click", e => { e.stopPropagation(); togglePanel(); });
+  renderBell();
 }
 function renderList() {
   if (mounted !== "inbox") return;
-  $("#tabs").innerHTML = TABS.map(([k, l, f]) => `<button data-t="${k}" class="${tab === k && !query ? "on" : ""}">${l}<i>${records.filter(f).length}</i></button>`).join("");
-  const list = visible();
+  $("#tabs").innerHTML = TABS.map(([k, l, f]) => { const n = records.filter(f).length;
+    return `<button data-t="${k}" class="${tab === k && !query ? "on" : ""}">${l}<i class="${k === "needs" && n ? "hot" : ""}">${n}</i></button>`; }).join("");
+  const list = visible(), sep = '<span class="sep">·</span>';
   $("#list").innerHTML = list.map(r => {
-    const t = r.ticket, [tag, tc] = mainTag(r), s = sla(r);
-    return `<a class="row ${r.thread_id === sel ? "sel" : ""} ${r.status === "resolved" ? "done" : ""}" href="#/inbox/${enc(r.thread_id)}">
-      <span class="dot" style="--c:${dotColor(r)}"></span>
-      <div><div class="rtop"><b>${esc(r.customer_name || "Unknown customer")}</b>${s ? `<time class="${s.state === "over" ? "late" : ""}" title="Waiting ${fmtAge(s.age)}, target ${s.lim} min">${fmtAge(s.age)}</time>` : ""}</div>
-        <div class="rsub">${LABEL[t.intent]} · ${esc(t.vehicle.model || "car unknown")}</div>
-        ${tag ? `<span class="tag" style="--tc:${tc}">${esc(tag)}</span>` : ""}</div></a>`;
+    const t = r.ticket, [tag, tc] = mainTag(r), s = sla(r), q = lastCustomer(r);
+    return `<a class="row ${r.thread_id === sel ? "sel" : ""} ${r.status === "resolved" ? "done" : ""} ${isNew(r) ? "new" : ""}" href="#/inbox/${enc(r.thread_id)}">
+      ${avatar(r)}
+      <div><div class="rtop"><span class="who"><b>${esc(r.customer_name || "Unknown customer")}</b> · ${LABEL[t.intent]}</span></div>
+        <div class="rmeta">${s ? `<span class="${s.state === "over" ? "late" : ""}" title="Waiting ${fmtAge(s.age)}, target ${s.lim} min">${fmtAge(s.age)} ago</span>${sep}` : ""}${esc(t.vehicle.model || "car unknown")}${tag ? `${sep}<span class="tag" style="--tc:${tc}">${esc(tag)}</span>` : ""}</div>
+        ${q ? `<div class="rq">“${esc(q)}”</div>` : ""}</div>
+      <span class="unread" title="${isNew(r) ? "Not opened yet" : ""}"></span></a>`;
   }).join("") || `<div class="empty">${query ? "No tickets match your search" : tab === "needs" ? "Nothing needs you right now" : "Nothing here"}</div>`;
+}
+
+// ---------- notifications: the things that need a person, newest unread first ----------
+let ntab = "all";
+const NTABS = [["all", "All", r => true], ["urgent", "Urgent", r => r.ticket.escalation.escalate], ["leads", "Leads", r => r.ticket.sales_lead.is_lead]];
+const alertWorthy = r => r.status !== "resolved" && (r.ticket.escalation.escalate || r.ticket.needs_human || r.ticket.injection_detected || (r.ticket.sales_lead.is_lead && r.lead_status !== "sent"));
+function alertText(r) {
+  const t = r.ticket, e = t.escalation.reason, car = esc(t.vehicle.model || "their car");
+  if (t.escalation.escalate && e === "legal_threat") return ["threatened legal action over", car];
+  if (t.escalation.escalate && e === "safety_risk") return ["reported a safety risk on", car];
+  if (t.escalation.escalate) return ["is angry about", esc(LABEL[t.intent].toLowerCase())];
+  if (t.injection_detected) return ["tried to give the AI instructions in", "a message"];
+  if (t.needs_human) return ["needs a human check on", esc(LABEL[t.intent].toLowerCase())];
+  return ["may buy:", esc(nice(t.sales_lead.interest))];
+}
+function renderBell() {
+  const n = records.filter(r => alertWorthy(r) && isNew(r)).length, b = $("#bellN");
+  if (!b) return; b.hidden = !n; b.textContent = n > 99 ? "99+" : n;
+}
+function renderPanel() {
+  const p = $("#npanel"); if (!p.classList.contains("open")) return;
+  const all = records.filter(alertWorthy).sort((a, b) => isNew(b) - isNew(a) || prio(a) - prio(b) || b.received_at - a.received_at);
+  const f = NTABS.find(x => x[0] === ntab)[2], list = all.filter(f);
+  p.querySelector(".tabs").innerHTML = NTABS.map(([k, l, g]) => { const n = all.filter(x => g(x) && isNew(x)).length;
+    return `<button data-n="${k}" class="${ntab === k ? "on" : ""}">${l}${n ? `<i class="hot">${n}</i>` : ""}</button>`; }).join("");
+  p.querySelector(".nlist").innerHTML = list.map(r => {
+    const t = r.ticket, [verb, obj] = alertText(r), ev = t.sales_lead.is_lead && !t.escalation.escalate ? t.sales_lead.evidence[0] : lastCustomer(r);
+    const acts = t.sales_lead.is_lead && r.lead_status !== "sent" && !t.escalation.escalate
+      ? `<button class="btn primary" data-nact="lead">Send to sales</button><button class="btn" data-nact="open">Open</button>`
+      : r.status === "open" && t.escalation.escalate ? `<button class="btn primary" data-nact="handed_over">Hand to manager</button><button class="btn" data-nact="open">Open</button>`
+      : `<button class="btn" data-nact="open">Open</button>`;
+    return `<div class="nitem ${isNew(r) ? "new" : ""}" data-id="${esc(r.thread_id)}">${avatar(r)}
+      <div><div class="txt"><b>${esc(r.customer_name || "Unknown customer")}</b> ${verb} <b>${obj}</b></div>
+        <div class="meta">${fmtAge((Date.now() / 1000 - r.received_at) / 60)} ago · ${esc(r.thread_id)}${r.status === "handed_over" ? " · with manager" : ""}</div>
+        ${ev ? `<div class="rq">“${esc(ev)}”</div>` : ""}<div class="nacts">${acts}</div></div>
+      <span class="unread"></span></div>`;
+  }).join("") || `<div class="nempty">You're all caught up</div>`;
+}
+function togglePanel(force) {
+  const p = $("#npanel"), open = force ?? !p.classList.contains("open");
+  p.classList.toggle("open", open); $("#bell")?.classList.toggle("on", open);
+  if (open && !$("#bell")) return p.classList.remove("open");
+  if (open) { const r = $("#bell").getBoundingClientRect(); p.style.top = (r.bottom + 8) + "px"; p.style.left = Math.max(8, r.left - 8) + "px"; renderPanel(); }
 }
 
 // Wrap evidence words inside the message text with <mark>, escaping everything else.
@@ -638,7 +783,7 @@ function renderCounts() {
   $("#cInbox").textContent = n || ""; $("#cInbox").classList.toggle("hot", n > 0); $("#cLeads").textContent = l || "";
 }
 function refresh(changed) {
-  renderCounts();
+  renderCounts(); renderBell(); renderPanel();
   if (mounted === "inbox") { renderList(); renderDetail(false); }
   else if (changed && mounted === "leads") renderLeads();
   else if (mounted === "insights") renderInsights();
@@ -652,10 +797,10 @@ async function load() {
     if (!mounted) route(); else if (changed) refresh(true);
   } catch (e) { toast("Can't reach the agent"); }
 }
-async function setStatus(status) {
-  if (!sel) return;
-  const rec = records.find(r => r.thread_id === sel); if (!rec || rec.status === status) return;
-  const res = await fetch(`/api/tickets/${enc(sel)}/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
+async function setStatus(status, id = sel) {
+  if (!id) return;
+  const rec = records.find(r => r.thread_id === id); if (!rec || rec.status === status) return;
+  const res = await fetch(`/api/tickets/${enc(id)}/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
   if (!res.ok) return toast(res.status === 429 ? "Too many actions, wait a minute" : "Couldn't save that");
   rec.status = status; rec.events = (await res.json()).events;
   toast({ handed_over: "Handed to the service manager", resolved: "Marked resolved", open: "Reopened" }[status]);
@@ -681,19 +826,31 @@ $("#view").addEventListener("click", e => {
   else if (a === "lead") sendLead(sel);
   else setStatus(a);
 });
+$("#npanel").addEventListener("click", e => {
+  e.stopPropagation();
+  const t = e.target.closest(".tabs button"); if (t) { ntab = t.dataset.n; return renderPanel(); }
+  if (e.target.closest("#nMarkAll")) { markSeen(records.filter(alertWorthy).map(r => r.thread_id)); renderList(); return renderPanel(); }
+  const item = e.target.closest(".nitem"); if (!item) return;
+  const id = item.dataset.id, act = e.target.closest("[data-nact]")?.dataset.nact;
+  if (act === "lead") { markSeen([id]); sendLead(id); return renderPanel(); }
+  if (act === "handed_over") { markSeen([id]); setStatus("handed_over", id); return renderPanel(); }
+  togglePanel(false); location.hash = `#/inbox/${enc(id)}`;
+});
+document.addEventListener("click", e => { if (!e.target.closest("#npanel, #bell")) togglePanel(false); });
 $("#helpBtn").addEventListener("click", () => $("#helpModal").classList.add("open"));
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => $("#helpModal").classList.remove("open")));
 document.addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.target.matches("input, textarea")) { if (e.key === "Escape") e.target.blur(); return; }
   const k = e.key.toLowerCase(), r = records.find(x => x.thread_id === sel);
-  if (k === "escape") return $("#helpModal").classList.remove("open");
+  if (k === "escape") { togglePanel(false); return $("#helpModal").classList.remove("open"); }
   if ($("#helpModal").classList.contains("open")) return;
   if (k === "1") location.hash = "#/inbox";
   else if (k === "2") location.hash = "#/leads";
   else if (k === "3") location.hash = "#/insights";
   else if (k === "n") location.hash = "#/new";
   else if (k === "?") $("#helpModal").classList.add("open");
+  else if (k === "b") { if (mounted !== "inbox") location.hash = "#/inbox"; setTimeout(() => togglePanel(), 60); }
   else if (mounted !== "inbox") return;
   else if (k === "j" || k === "arrowdown") { e.preventDefault(); move(1); }
   else if (k === "k" || k === "arrowup") { e.preventDefault(); move(-1); }
