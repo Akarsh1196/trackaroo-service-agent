@@ -62,3 +62,23 @@ def test_redact_keys_and_phones(monkeypatch):
     for secret in ["gsk_AbCd", "myrealkey", "abc.def", "zzz999", "AIzaSy", "98123"]:
         assert secret not in out
     assert "HTTP 401" in security.redact("model-x: HTTP 401: bad")  # normal text survives
+
+
+def test_lead_handoff_and_activity_log():
+    t = client.get("/api/tickets").json()
+    lead = next(r for r in t if r["ticket"]["sales_lead"]["is_lead"])
+    no_lead = next(r for r in t if not r["ticket"]["sales_lead"]["is_lead"])
+    r = client.post(f"/api/tickets/{lead['thread_id']}/lead")
+    assert r.status_code == 200 and r.json()["events"][-1]["what"].startswith("Lead sent")
+    assert client.post(f"/api/tickets/{no_lead['thread_id']}/lead").status_code == 400
+    assert client.post("/api/tickets/NOPE/lead").status_code == 404
+
+
+def test_leads_csv_blocks_formula_injection():
+    from agent.cockpit import _cell
+    assert _cell('=HYPERLINK("http://x")').startswith("'")
+    assert _cell("+91 98").startswith("'") and _cell("@SUM(A1)").startswith("'")
+    assert _cell("normal text") == "normal text"
+    r = client.get("/api/leads.csv")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    assert r.text.splitlines()[0].startswith("thread_id,customer")

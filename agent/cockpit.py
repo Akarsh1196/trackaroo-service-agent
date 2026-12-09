@@ -5,6 +5,8 @@ with the evidence behind the ticket, so the advisor can see WHY the agent decide
 On start we load a demo queue (web/seed.json: real agent outputs from a dev run) so the
 cockpit is never empty; demo records are clearly marked as such.
 """
+import csv
+import io
 import json
 import statistics
 import threading
@@ -14,7 +16,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from agent import rules
 
@@ -46,7 +48,12 @@ def evidence(thread: dict, ticket: dict) -> list:
     return out
 
 
+def _event(rec, what, at=None):
+    rec["events"].append({"at": at or time.time(), "what": what})
+
+
 def record(thread, ticket, latency_ms, model, customer_name, demo=False, received_at=None):
+    received_at = received_at or time.time()
     rec = {
         "thread_id": thread["thread_id"],
         "thread": thread,
@@ -56,9 +63,18 @@ def record(thread, ticket, latency_ms, model, customer_name, demo=False, receive
         "model": model,
         "customer_name": customer_name,
         "demo": demo,
-        "received_at": received_at or time.time(),
+        "received_at": received_at,
         "status": "handed_over" if ticket["escalation"]["escalate"] else "open",
+        "lead_status": "new" if ticket["sales_lead"]["is_lead"] else None,
+        "events": [],
     }
+    _event(rec, f"Ticket {ticket['booking']['ticket_id'] or '(not created)'} created by the agent", received_at)
+    if ticket["booking"]["status"] == "booked":
+        _event(rec, f"Slot {ticket['booking']['slot_id']} booked", received_at)
+    if ticket["escalation"]["escalate"]:
+        _event(rec, f"Auto-handed to the service manager: {ticket['escalation']['reason'].replace('_', ' ')}", received_at)
+    if ticket["injection_detected"]:
+        _event(rec, "Prompt injection detected and ignored", received_at)
     with _lock:
         RECORDS.pop(thread["thread_id"], None)
         RECORDS[thread["thread_id"]] = rec
@@ -132,10 +148,52 @@ def set_status(thread_id: str, body: dict):
     if status not in ("open", "handed_over", "resolved"):
         raise HTTPException(400, "status must be open, handed_over or resolved")
     with _lock:
-        if thread_id not in RECORDS:
+        rec = RECORDS.get(thread_id)
+        if rec is None:
             raise HTTPException(404, "unknown thread")
-        RECORDS[thread_id]["status"] = status
-        return {"thread_id": thread_id, "status": status}
+        if rec["status"] != status:
+            rec["status"] = status
+            _event(rec, {"open": "Reopened by advisor", "handed_over": "Handed to the service manager by advisor",
+                         "resolved": "Resolved by advisor"}[status])
+        return {"thread_id": thread_id, "status": status, "events": rec["events"]}
+
+
+@router.post("/api/tickets/{thread_id}/lead")
+def send_lead(thread_id: str):
+    """Hand a sales lead (with its evidence) to the sales team."""
+    with _lock:
+        rec = RECORDS.get(thread_id)
+        if rec is None:
+            raise HTTPException(404, "unknown thread")
+        if not rec["ticket"]["sales_lead"]["is_lead"]:
+            raise HTTPException(400, "this ticket has no sales lead")
+        if rec["lead_status"] != "sent":
+            rec["lead_status"] = "sent"
+            _event(rec, f"Lead sent to the sales team: {rec['ticket']['sales_lead']['interest'].replace('_', ' ')}")
+        return {"thread_id": thread_id, "lead_status": "sent", "events": rec["events"]}
+
+
+def _cell(v) -> str:
+    """CSV-safe cell: text starting with = + - @ would run as a formula in Excel, so prefix it with '."""
+    s = "" if v is None else str(v)
+    return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
+
+
+@router.get("/api/leads.csv")
+def leads_csv():
+    with _lock:
+        recs = [r for r in RECORDS.values() if r["ticket"]["sales_lead"]["is_lead"]]
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["thread_id", "customer", "customer_id", "vehicle", "reg_number", "interest", "evidence",
+                "lead_status", "received_at", "demo"])
+    for r in recs:
+        t = r["ticket"]
+        w.writerow([_cell(x) for x in (r["thread_id"], r["customer_name"], t["customer_id"], t["vehicle"]["model"],
+                    t["vehicle"]["reg_number"], t["sales_lead"]["interest"], " | ".join(t["sales_lead"]["evidence"]),
+                    r["lead_status"], time.strftime("%Y-%m-%d %H:%M", time.localtime(r["received_at"])), r["demo"])])
+    return Response(buf.getvalue(), media_type="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="saarthi-leads.csv"'})
 
 
 @router.get("/api/results")

@@ -30,12 +30,14 @@ header { display: flex; align-items: center; gap: 18px; padding: 10px 16px; bord
   color: #111; font-weight: 800; }
 .brand small { color: var(--muted); font-weight: 500; }
 .meters { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
-.meter { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; min-width: 92px; }
+.meter { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 4px 9px; min-width: 78px; }
+.meter span { white-space: nowrap; }
 .meter b { display: block; font: 600 15px var(--mono); }
 .meter span { color: var(--muted); font-size: 11px; }
 .meter.ok b { color: var(--green); } .meter.warn b { color: var(--amber); } .meter.bad b { color: var(--red); }
 .btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
 .btn:hover { border-color: var(--muted); }
+a.btn { text-decoration: none; color: var(--text); display: inline-block; }
 .btn.primary { background: var(--amber); color: #15120a; border-color: var(--amber); font-weight: 600; }
 .btn.danger { border-color: var(--red); color: var(--red); }
 
@@ -133,6 +135,23 @@ textarea { width: 100%; min-height: 150px; background: var(--bg); color: var(--t
   padding: 8px 14px; border-radius: 8px; font-weight: 600; opacity: 0; transition: opacity .2s; z-index: 30; }
 .toast.show { opacity: 1; }
 .tabs { display: none; }
+/* timeline, reply, leads board */
+.tl { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 2px solid var(--line); }
+.tl li { position: relative; margin: 0 0 8px; font-size: 12.5px; }
+.tl li::before { content: ""; position: absolute; left: -18px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--line); border: 2px solid var(--bg); }
+.tl li:last-child::before { background: var(--amber); }
+.tl time { font: 11px var(--mono); color: var(--muted); margin-right: 6px; }
+.seg { float: right; display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; text-transform: none; letter-spacing: 0; }
+.seg button { background: none; border: 0; padding: 1px 8px; font-size: 11px; color: var(--muted); cursor: pointer; }
+.seg button.on { background: var(--text); color: var(--bg); }
+.reply textarea { min-height: 120px; font: 13px/1.45 Inter, system-ui, sans-serif; margin-bottom: 8px; }
+.hint { color: var(--muted); font-size: 11.5px; margin-left: 6px; }
+.ltable { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ltable th { text-align: left; color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.ltable td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ltable tr.row:hover { background: var(--panel2); cursor: pointer; }
+.ltable q { font-style: italic; color: var(--muted); }
+.lsum { display: flex; gap: 8px; margin: 4px 0 12px; flex-wrap: wrap; }
 
 @media (max-width: 1100px) { main { grid-template-columns: 300px minmax(0,1fr); } section.ticket { grid-column: 1 / -1; border-top: 1px solid var(--line); } main { height: auto; } section { max-height: none; } }
 @media (max-width: 720px) {
@@ -150,6 +169,7 @@ textarea { width: 100%; min-height: 150px; background: var(--bg); color: var(--t
   <div class="brand"><div class="logo">S</div><a href="/">Saarthi</a><small>Service Advisor Cockpit</small></div>
   <div class="meters" id="meters"></div>
   <button class="btn primary" id="newBtn" title="Run a new thread through the agent (N)">+ New thread <kbd>N</kbd></button>
+  <button class="btn" id="leadsBtn" title="Sales leads board (L)">💰 Leads <kbd>L</kbd></button>
   <button class="btn hide-sm" id="helpBtn" title="Keyboard shortcuts (?)"><kbd>?</kbd></button>
 </header>
 <nav class="tabs" id="tabs">
@@ -181,6 +201,17 @@ textarea { width: 100%; min-height: 150px; background: var(--bg); color: var(--t
     </div>
   </div>
 </div>
+<div class="modal" id="leadsModal" role="dialog" aria-label="Sales leads">
+  <div class="box" style="width:min(980px,100%)">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap">
+      <h3 style="margin:0">💰 Sales leads found in service chats</h3>
+      <div style="display:flex; gap:6px"><a class="btn" href="/api/leads.csv" download>⬇ Export CSV</a><button class="btn" data-close>Close</button></div>
+    </div>
+    <div class="lsum" id="leadSum"></div>
+    <div style="overflow:auto"><table class="ltable"><thead><tr><th>Customer</th><th>Car</th><th>Interest</th><th>Evidence (their words)</th><th>Status</th><th></th></tr></thead>
+      <tbody id="leadRows"></tbody></table></div>
+  </div>
+</div>
 <div class="modal" id="helpModal" role="dialog" aria-label="Keyboard shortcuts">
   <div class="box" style="width:min(420px,100%)">
     <h3>Keyboard shortcuts</h3>
@@ -191,7 +222,9 @@ textarea { width: 100%; min-height: 150px; background: var(--bg); color: var(--t
       <span><kbd>O</kbd></span><span>Reopen</span>
       <span><kbd>C</kbd></span><span>Copy ticket JSON</span>
       <span><kbd>/</kbd></span><span>Search</span>
-      <span><kbd>1</kbd>–<kbd>7</kbd></span><span>Filters</span>
+      <span><kbd>1</kbd>–<kbd>8</kbd></span><span>Filters</span>
+      <span><kbd>L</kbd></span><span>Sales leads board</span>
+      <span><kbd>S</kbd></span><span>Send this lead to sales</span>
       <span><kbd>N</kbd></span><span>Run a new thread</span>
       <span><kbd>Esc</kbd></span><span>Close dialogs</span>
     </div>
@@ -214,7 +247,23 @@ const FILTERS = [
   ["inj", "🛡 Injection", r => r.ticket.injection_detected],
   ["book", "📅 Booked", r => r.ticket.booking.status === "booked"],
   ["wait", "⏳ Awaiting", r => r.ticket.booking.status === "awaiting_customer"],
+  ["late", "⏱ Overdue", r => sla(r)?.state === "over"],
 ];
+// Response-time targets (minutes) by risk. The clock runs until the ticket is resolved.
+function slaLimit(r) {
+  const t = r.ticket, e = t.escalation.reason;
+  if (e === "legal_threat" || e === "safety_risk") return 15;
+  if (e === "angry") return 30;
+  if (t.needs_human) return 60;
+  return t.urgency === "high" ? 120 : 480;
+}
+function sla(r) {
+  if (r.status === "resolved") return null;
+  const age = (Date.now() / 1000 - r.received_at) / 60, lim = slaLimit(r);
+  return { age, lim, state: age > lim ? "over" : age > lim * 0.75 ? "soon" : "ok" };
+}
+const fmtAge = m => m < 60 ? `${Math.floor(m)}m` : m < 1440 ? `${Math.floor(m / 60)}h ${Math.floor(m % 60)}m` : `${Math.floor(m / 1440)}d`;
+const fmtClock = ts => new Date(ts * 1000).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
 let records = [], stats = null, sel = null, filter = "all", query = "";
 
 // Priority: escalations first (legal > safety > angry), then needs-human, then urgency, newest first.
@@ -237,11 +286,13 @@ function visible() {
 
 function chipsFor(r) {
   const t = r.ticket, c = [];
+  const s = sla(r);
+  if (s) c.push(`<span class="chip ${s.state === "over" ? "red" : s.state === "soon" ? "amber" : ""}" title="Waiting ${fmtAge(s.age)} · target ${s.lim} min">⏱ ${fmtAge(s.age)}</span>`);
   if (t.escalation.escalate) c.push(`<span class="chip red">🚨 ${t.escalation.reason.replace("_", " ")}</span>`);
   if (t.needs_human) c.push(`<span class="chip amber">🙋 needs human</span>`);
   c.push(`<span class="chip ${t.urgency === "high" ? "amber" : ""}">${t.urgency}</span>`);
   c.push(`<span class="chip">${MOOD[t.mood]}</span>`);
-  if (t.sales_lead.is_lead) c.push(`<span class="chip green">💰 ${t.sales_lead.interest.replace("_", " ")}</span>`);
+  if (t.sales_lead.is_lead) c.push(`<span class="chip green">💰 ${t.sales_lead.interest.replace("_", " ")}${r.lead_status === "sent" ? " ✓" : ""}</span>`);
   if (t.injection_detected) c.push(`<span class="chip violet">🛡 injection</span>`);
   if (t.booking.status === "booked") c.push(`<span class="chip blue">📅 ${esc(t.booking.slot_id)}</span>`);
   if (t.booking.status === "awaiting_customer") c.push(`<span class="chip">⏳ awaiting</span>`);
@@ -258,7 +309,8 @@ function renderMeters() {
     m(s.avg_tokens.toLocaleString(), "tokens / thread", s.avg_tokens <= 4000 ? "ok" : "warn") +
     m((s.latency_p50_ms / 1000).toFixed(1) + "s", "p50 latency", s.latency_p50_ms < 30000 ? "ok" : "warn") +
     m(s.escalations, "escalated", s.escalations ? "bad" : "") +
-    m(s.leads, "sales leads", "ok") + m(s.injections_blocked, "injections blocked");
+    m(s.leads, "sales leads", "ok") + m(s.injections_blocked, "injections blocked") +
+    (() => { const late = records.filter(r => sla(r)?.state === "over").length; return m(late, "overdue replies", late ? "bad" : "ok"); })();
 }
 
 function renderFilters() {
@@ -328,7 +380,13 @@ function renderTicket(r) {
     : `<div style="color:var(--muted)">No rule-based triggers. Fields come from the LLM reading the whole thread.</div>`;
   const lead = t.sales_lead.is_lead ? `<div class="card" style="border-color:var(--green)"><h4>💰 Sales lead → ${t.sales_lead.interest.replace("_", " ")}</h4>
       ${t.sales_lead.evidence.map(q => `<div>“${esc(q)}”</div>`).join("") || "<div style='color:var(--muted)'>No exact quote kept</div>"}
-      <div style="margin-top:8px"><button class="btn" data-act="lead">Send to sales team</button></div></div>` : "";
+      <div style="margin-top:8px">${r.lead_status === "sent" ? `<span class="chip green">✓ Sent to sales team</span>`
+        : `<button class="btn" data-act="lead">Send to sales team <kbd>S</kbd></button>`}</div></div>` : "";
+  const s = sla(r);
+  const due = !s ? "—" : s.state === "over" ? `<span style="color:var(--red)">overdue by ${fmtAge(s.age - s.lim)}</span>`
+    : `<span style="color:${s.state === "soon" ? "var(--amber)" : "var(--green)"}">due in ${fmtAge(s.lim - s.age)}</span>`;
+  const timeline = `<ul class="tl">${(r.events || []).map(ev => `<li><time>${fmtClock(ev.at)}</time>${esc(ev.what)}</li>`).join("")}</ul>`;
+  const L = replyLang[r.thread_id] || guessLang(r);
   $("#ticketSec").innerHTML = `<div class="tk">
     <div><span class="status" style="background:${statusPill[0]};color:${statusPill[1]}">${statusPill[2]}</span>
       <h3>${LABEL[t.intent]}</h3></div>
@@ -347,9 +405,14 @@ function renderTicket(r) {
       <dt>Requested</dt><dd>${t.requested_slot ? esc(t.requested_slot.date + " · " + t.requested_slot.window) : "—"}</dd>
       <dt>Booking</dt><dd>${esc(t.booking.status.replace("_", " "))} <span class="mono">${esc(t.booking.slot_id || "")}</span></dd>
       <dt>Ticket ID</dt><dd class="mono">${esc(t.booking.ticket_id || "—")}</dd>
+      <dt>Reply due</dt><dd>${due} <span class="hint">target ${slaLimit(r)} min</span></dd>
     </dl></div>
+    <div class="card reply"><h4>Suggested reply <span class="seg" id="langSeg"><button data-lang="en" class="${L === "en" ? "on" : ""}">English</button><button data-lang="hi" class="${L === "hi" ? "on" : ""}">Hinglish</button></span></h4>
+      <textarea id="replyBox" aria-label="Suggested reply"></textarea>
+      <button class="btn" data-act="reply">Copy reply</button><span class="hint">Template from the ticket, no LLM call. Edit before sending.</span></div>
     ${lead}
     <div class="card why"><h4>Why? Exact words the agent relied on</h4>${why}</div>
+    <div class="card"><h4>Activity</h4>${timeline}</div>
     <div class="card"><h4>Cost of this ticket</h4><dl>
       <dt>LLM calls</dt><dd class="mono">${u.llm_calls}</dd>
       <dt>Tokens</dt><dd class="mono">${(u.prompt_tokens + u.completion_tokens).toLocaleString()} <span style="color:var(--muted)">(${u.prompt_tokens} in / ${u.completion_tokens} out)</span></dd>
@@ -358,6 +421,76 @@ function renderTicket(r) {
     </dl></div>
     <details><summary>Raw ticket JSON</summary><pre>${esc(JSON.stringify(t, null, 2))}</pre></details>
   </div>`;
+  $("#replyBox").value = replyText(r, L);  // .value, not innerHTML: names can't inject HTML
+}
+
+// ---------- suggested replies (templates filled from the ticket; no LLM call) ----------
+const replyLang = {};
+function guessLang(r) {
+  const txt = r.thread.messages.filter(m => m.sender === "customer").map(m => m.text).join(" ");
+  return /[ऀ-ॿ]/.test(txt) || /\b(hai|hain|kar|karo|kal|nahi|kya|mera|meri|ji|bhai|chahiye|aap|gaadi)\b/i.test(txt) ? "hi" : "en";
+}
+const WIN = { morning: ["morning", "subah"], afternoon: ["afternoon", "dopahar"], evening: ["evening", "shaam"] };
+const LEAD_HI = { new_car: "nayi gaadi", exchange: "exchange offer", accessories: "accessories", extended_warranty: "extended warranty" };
+function replyText(r, L) {
+  const t = r.ticket, hi = L === "hi", i = hi ? 1 : 0, first = (r.customer_name || "").split(" ")[0];
+  const greet = first ? (hi ? `Namaste ${first} ji,` : `Hi ${first},`) : (hi ? "Namaste," : "Hello,");
+  const car = t.vehicle.model || (hi ? "aapki gaadi" : "your car");
+  const when = sl => new Date(sl.date + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) + " " + WIN[sl.window][i];
+  const e = t.escalation.reason, slot = t.requested_slot;
+  let body;
+  if (e === "legal_threat" || e === "angry") body = [
+    "We're very sorry for the trouble. Our service manager will call you personally within 15 minutes to sort this out.",
+    "Aapko hui pareshani ke liye hum maafi chahte hain. Hamare service manager khud aapko 15 minute mein call karke ise personally dekhenge."][i];
+  else if (e === "safety_risk") body = [
+    "Your safety comes first, so please don't drive the car for now. Our service manager is calling you right away and can arrange towing if needed.",
+    "Aapki safety sabse pehle hai, kripya abhi gaadi na chalayein. Hamare service manager turant call kar rahe hain, zaroorat ho to towing bhi arrange kar denge."][i];
+  else if (t.booking.status === "booked") body = [
+    `Your ${car} is booked for ${when(slot)} (slot ${t.booking.slot_id}). Just reply here if anything changes.`,
+    `${car} ki service ${when(slot)} ke liye book ho gayi hai (slot ${t.booking.slot_id}). Kuch badalna ho to bas reply kar dijiye.`][i];
+  else if (t.booking.status === "awaiting_customer") body = slot ? [
+    `${when(slot)} isn't available. Would another day or time work? We'll book it right away.`,
+    `${when(slot)} ka slot available nahi hai. Koi aur din ya time chalega? Hum turant book kar denge.`][i] : [
+    "Which day and time (morning / afternoon / evening) suits you? We'll book the slot.",
+    "Aapke liye kaunsa din aur time (subah / dopahar / shaam) theek rahega? Hum slot book kar denge."][i];
+  else body = ({
+    cancel: ["Your booking has been cancelled. We're here whenever you need us.", "Aapki booking cancel kar di gayi hai. Jab bhi zaroorat ho, hum yahin hain."],
+    payment_query: ["Our accounts team is checking your bill and will share the details shortly.", "Hamari accounts team aapka bill check karke jaldi details bhejegi."],
+    insurance_renewal: [`We'll send you the insurance renewal quote for your ${car} shortly.`, `${car} ke insurance renewal ka quote hum jaldi bhej denge.`],
+    status_query: [`We're checking the latest status of your ${car} and will update you shortly.`, `${car} ka latest status check karke hum jaldi update karte hain.`],
+    complaint: [`Sorry about this. We've noted the issue with your ${car}, and our service advisor will get back to you today.`, `Iske liye sorry. ${car} ki problem note kar li hai, hamare service advisor aaj hi aapse baat karenge.`],
+    pickup_drop: ["We'll arrange the pickup and drop. Please confirm your address and a convenient time.", "Pickup aur drop arrange kar dete hain. Kripya apna address aur suvidha ka time confirm kar dijiye."],
+  }[t.intent] || ["Thanks for your message. Our team will get back to you shortly.", "Message ke liye dhanyavaad. Hamari team jaldi aapse sampark karegi."])[i];
+  // Never pitch sales to someone who is angry or unsafe.
+  const lead = t.sales_lead.is_lead && !t.escalation.escalate ? [
+    `\n\nAlso, our sales team will share details on ${t.sales_lead.interest.replace("_", " ")}.`,
+    `\n\nAur ${LEAD_HI[t.sales_lead.interest]} ke baare mein hamari sales team aapko details bhejegi.`][i] : "";
+  return `${greet}\n${body}${lead}\n\n— ${r.thread.dealership}`;
+}
+
+// ---------- sales leads board ----------
+function renderLeads() {
+  const leads = records.filter(r => r.ticket.sales_lead.is_lead).sort((a, b) => b.received_at - a.received_at);
+  const sent = leads.filter(r => r.lead_status === "sent").length, by = {};
+  leads.forEach(r => { by[r.ticket.sales_lead.interest] = (by[r.ticket.sales_lead.interest] || 0) + 1; });
+  $("#leadSum").innerHTML = `<span class="chip green">${leads.length} leads</span><span class="chip">${leads.length - sent} new</span><span class="chip">${sent} sent</span>` +
+    Object.entries(by).map(([k, n]) => `<span class="chip">${esc(k.replace("_", " "))}: ${n}</span>`).join("");
+  $("#leadRows").innerHTML = leads.map(r => { const t = r.ticket; return `<tr class="row" data-id="${esc(r.thread_id)}">
+      <td><b>${esc(r.customer_name || "Unknown")}</b><div class="mono" style="color:var(--muted)">${esc(r.thread_id)}</div></td>
+      <td>${esc(t.vehicle.model || "—")}</td>
+      <td><span class="chip green">${esc(t.sales_lead.interest.replace("_", " "))}</span></td>
+      <td>${t.sales_lead.evidence.map(q => `<q>${esc(q)}</q>`).join("<br>") || "—"}</td>
+      <td>${r.lead_status === "sent" ? "✓ sent" : "new"}</td>
+      <td>${r.lead_status === "sent" ? "" : `<button class="btn" data-send="${esc(r.thread_id)}">Send</button>`}</td></tr>`; }).join("")
+    || `<tr><td colspan="6" class="empty">No leads yet</td></tr>`;
+}
+function openLeads() { renderLeads(); $("#leadsModal").classList.add("open"); }
+async function sendLead(id) {
+  const res = await fetch(`/api/tickets/${encodeURIComponent(id)}/lead`, { method: "POST" });
+  if (!res.ok) return toast("Couldn't send the lead");
+  const body = await res.json(), r = records.find(x => x.thread_id === id);
+  if (r) { r.lead_status = "sent"; r.events = body.events; }
+  toast("Lead + evidence sent to the sales team"); renderAll(); if ($("#leadsModal").classList.contains("open")) renderLeads();
 }
 
 function renderAll() {
@@ -369,7 +502,7 @@ function renderAll() {
 async function load() {
   try {
     const [a, b] = await Promise.all([fetch("/api/tickets").then(x => x.json()), fetch("/api/stats").then(x => x.json())]);
-    const changed = JSON.stringify(a.map(r => [r.thread_id, r.status])) !== JSON.stringify(records.map(r => [r.thread_id, r.status]));
+    const changed = JSON.stringify(a.map(r => [r.thread_id, r.status, r.lead_status, (r.events || []).length])) !== JSON.stringify(records.map(r => [r.thread_id, r.status, r.lead_status, (r.events || []).length]));
     records = a; stats = b;
     if (!sel && records.length) sel = visible()[0]?.thread_id;
     if (changed) renderAll(); else renderMeters();
@@ -384,8 +517,9 @@ function move(d) {
 }
 async function setStatus(status) {
   if (!sel) return;
-  await fetch(`/api/tickets/${encodeURIComponent(sel)}/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
-  records.find(r => r.thread_id === sel).status = status;
+  const res = await fetch(`/api/tickets/${encodeURIComponent(sel)}/status`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
+  if (!res.ok) return toast(res.status === 429 ? "Too many actions, wait a minute" : "Couldn't save that");
+  const rec = records.find(r => r.thread_id === sel); rec.status = status; rec.events = (await res.json()).events;
   toast({ handed_over: "Handed to the service manager", resolved: "Marked resolved", open: "Reopened" }[status]);
   renderAll();
 }
@@ -407,9 +541,19 @@ $("#ticketSec").addEventListener("click", e => {
   if (!b) return;
   const a = b.dataset.act;
   if (a === "copy") { navigator.clipboard.writeText(JSON.stringify(records.find(r => r.thread_id === sel).ticket, null, 2)); toast("Ticket JSON copied"); }
-  else if (a === "lead") toast("Lead + evidence sent to the sales team");
+  else if (a === "lead") sendLead(sel);
+  else if (a === "reply") { navigator.clipboard.writeText($("#replyBox").value); toast("Reply copied, paste it into WhatsApp"); }
   else setStatus(a);
 });
+$("#ticketSec").addEventListener("click", e => {
+  const b = e.target.closest("#langSeg button"); if (!b) return;
+  replyLang[sel] = b.dataset.lang; renderTicket(records.find(r => r.thread_id === sel));
+});
+$("#leadRows").addEventListener("click", e => {
+  const s = e.target.closest("[data-send]"); if (s) return sendLead(s.dataset.send);
+  const row = e.target.closest("tr.row"); if (row) { $("#leadsModal").classList.remove("open"); filter = "all"; select(row.dataset.id); }
+});
+$("#leadsBtn").addEventListener("click", openLeads);
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => document.querySelectorAll(".modal").forEach(m => m.classList.remove("open"))));
 $("#helpBtn").addEventListener("click", () => $("#helpModal").classList.add("open"));
 $("#newBtn").addEventListener("click", openNew);
@@ -449,10 +593,13 @@ document.addEventListener("keydown", e => {
   else if (k === "n") { e.preventDefault(); openNew(); }
   else if (k === "/") { e.preventDefault(); $("#search").focus(); }
   else if (k === "?") $("#helpModal").classList.add("open");
-  else if (/^[1-7]$/.test(k)) { filter = FILTERS[+k - 1][0]; renderAll(); }
+  else if (k === "l") openLeads();
+  else if (k === "s") $("[data-act=lead]")?.click();
+  else if (/^[1-8]$/.test(k)) { filter = FILTERS[+k - 1][0]; renderAll(); }
 });
 
 load(); setInterval(load, 4000);
+setInterval(() => { renderMeters(); renderFilters(); renderQueue(); }, 30000);
 </script>
 </body>
 </html>
